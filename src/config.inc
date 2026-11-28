@@ -87,7 +87,8 @@ AH_WALLS        equ 108                 ; breakable walls: count, then (column, 
 AH_TREASURES    equ 110                 ; hidden treasures: count, then 8 bytes each
 AH_PLATS        equ 112                 ; moving platforms: count, then 8 bytes each
 AH_CTILES       equ 114                 ; wall candles in the background: count, then 15 bytes each
-AH_SIZE         equ 116
+AH_BACKDROP     equ 116                 ; the backdrop's tile in each band (0, 1, 2)
+AH_SIZE         equ 119
 CRUSH_FIRST_ROW equ 8                   ; playfield rows the crushers rewrite (NES
 CRUSH_ROWS      equ 8                   ; nametable rows 14-21)
 CRUSH_MAX       equ 4

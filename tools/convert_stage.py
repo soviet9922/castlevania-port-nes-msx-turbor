@@ -686,6 +686,11 @@ def convert_area(rom, area, index, out_root, nes_rgb, simon_slots, carried=(), p
     for _c, r, _it in wl:
         for rr in (r, r + 1):
             extra.append((rr, [[backdrop] * 8 for _ in range(8)]))
+    # and a backdrop tile in each band (playfield rows 0, 6, 14: screen bands
+    # 0, 1, 2), for whatever the engine erases (Medusa's statue)
+    bd_extra = len(extra)
+    for rr in (0, 6, 14):
+        extra.append((rr, [[backdrop] * 8 for _ in range(8)]))
     need = convert_objects.needed_frames(
         cl, en, carried, convert_objects.DROP_LISTS[convert_objects.drop_group(area["stage"])],
         {t[5] for t in tr}, bool(pl), [it for _, _, it in wl])
@@ -727,6 +732,7 @@ def convert_area(rom, area, index, out_root, nes_rgb, simon_slots, carried=(), p
 
     write_crushers(out_dir, crushers)
     params = msx_area.write_area(out_dir, pixels, msx_pal, solid, sx, sy, area["name"], extra)
+    params["backdrop"] = params["extra_tiles"][bd_extra:bd_extra + 3]
     # count, then per candle (candles.bin's order): its left tile column (2;
     # 0xFFFF: a sprite candle), top tile row, and per cell (top left, top
     # right, bottom left, bottom right) the tiles: wall, flame 1, flame 2

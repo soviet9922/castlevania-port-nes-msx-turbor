@@ -278,12 +278,21 @@ medusa_vram:
         ret z
         xor a
         ld (med_erase),a
-        ld a,(area_hdr+AH_BLANK)
-        ld c,a
         ld a,(med_row)
         ld b,4
 .row:
         push bc
+        push af
+        add a,HUD_ROWS                  ; the backdrop tile of its row's band
+        srl a                           ; ((row + HUD_ROWS) / 8)
+        srl a
+        srl a
+        ld e,a
+        ld d,0
+        ld hl,area_hdr+AH_BACKDROP
+        add hl,de
+        ld c,(hl)
+        pop af
         ld de,(med_col)
         ld b,4
 .t:

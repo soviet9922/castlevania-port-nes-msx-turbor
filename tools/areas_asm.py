@@ -115,6 +115,7 @@ def runtime_lines(gen_dir, i, a):
         f"        dw {p}treasures",
         f"        dw {p}platforms",
         f"        dw {p}ctiles",
+        "        db " + ", ".join(f"0x{t:02X}" for t in a.get("backdrop", [a["blank"]] * 3)),
         f"{p}header_end:",
         f"        ASSERT {p}header_end - {p}header == AH_SIZE",
         f'{p}tiles:   INCBIN "{d}/level_tiles.bin"',
