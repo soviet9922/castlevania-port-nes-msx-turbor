@@ -270,12 +270,14 @@ AREAS = [
     {
         "name": "11-ruins",
         "block": 4,
-        "map": (0x957B, 0x969B),        # stage 11 (1536 px): outside
+        "map": (0x957B, 0x969B + 48),   # stage 11 (1536 px): outside, plus 8
+        "play_px": 1536,                # columns of stage 12 seen through its door
         "stage": 11, "section": 0,
         "start_x": 48 - 8,              # NES: x 48, y 176
         "start_y": 176 - 64,
-        "exit_x": 1280 + 0xF2 - 8,      # NES $FC19: the right edge, y $B0
-        "exit_y": 0xB0 - 64,
+        "exit_x": 1500, "exit_y": 0xB0 - 64,  # the door at the right end (NES
+        "exit_kind": 2, "door_col": 191, "door_row": 12,  # $FC19: y $B0)
+        "max_cam": 1280, "door_cam": 1408,
         "next_area": 18,
     },
     {
