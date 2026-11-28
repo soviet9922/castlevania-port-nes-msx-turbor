@@ -262,42 +262,17 @@ wall_redraw:
         jr nc,.off
         pop de
         push de
+        ld a,(tmp_w)                    ; (src/scroll2.asm: the ring's slot,
+        ld c,a                          ; or an MSX2's name tables)
         ld a,(wall_row)
-        add a,HUD_ROWS
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl                       ; * 32
-        ld a,e
-        and 31
-        or l
-        ld l,a
-        ld bc,VRAM_PNT
-        add hl,bc
-        ld a,(tmp_w)
-        ld c,a
-        di
-        call .tile
-        ld de,32
-        add hl,de
+        call nt_put
         ld a,(tmp_w+1)
         ld c,a
-        call .tile
-        ei
+        ld a,(wall_row)
+        inc a
+        call nt_put
 .off:
         pop de
-        ret
-.tile:
-        ld a,l
-        out (VDP_CTRL),a
-        ld a,h
-        or 0x40
-        out (VDP_CTRL),a
-        ld a,c
-        out (VDP_DATA),a
         ret
 
 ; prepare_column: col_buf holds tile column DE; broken walls in it show

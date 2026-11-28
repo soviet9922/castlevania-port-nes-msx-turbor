@@ -45,6 +45,11 @@ init:
         ld bc,RAM_END-RAM_BASE-1
         ld (hl),0
         ldir
+        ld hl,RAMCODE_TOP               ; and the variables after the RAM code
+        ld de,RAMCODE_TOP+1             ; (platforms ... the MSX2's, src/ram.inc)
+        ld bc,0xF200-RAMCODE_TOP-1
+        ld (hl),0
+        ldir
 
         ld a,RAMCODE_BANK               ; the RAM code (src/ramcode.asm)
         ld (ASCII16_PAGE2),a
@@ -156,7 +161,7 @@ vblank_done:                            ; (tests measure VBLANK work up to here)
 ; A new game: the debug menu (it starts the game when it is left), or at once
 start_game:
         IF DEBUG_MENU
-        jp debug_menu
+        jp debug_entry
         ELSE
         jp new_game
         ENDIF
@@ -238,7 +243,6 @@ enable_page2:
         INCLUDE "input.asm"
         INCLUDE "hud.asm"
         INCLUDE "scroll.asm"
-        INCLUDE "scroll2.asm"
         INCLUDE "player.asm"
         INCLUDE "objects.asm"
         INCLUDE "area.asm"

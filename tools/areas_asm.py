@@ -241,7 +241,10 @@ def layout(gen_dir, areas):
                     '        INCLUDE "player_vram.inc"               ; player_vram_tab: the frames in VRAM',
                     '        INCLUDE "player_bank.asm"               ; the code that copies them',
                     'hud_pgt:        INCBIN "hud_pgt.bin"            ; the HUD\'s tiles (load_graphics)',
-                    'hud_ct:         INCBIN "hud_ct.bin"']
+                    'hud_ct:         INCBIN "hud_ct.bin"',
+                    '        IF DEBUG_MENU',
+                    '        INCLUDE "debugmenu.asm"                 ; the debug menu (debug_entry maps it)',
+                    '        ENDIF']
         elif b in sound:
             out += [f'        INCBIN "snd_bank{b}.bin"         ; sound (tools/sound_out.py)']
         elif b == ovl_bank:

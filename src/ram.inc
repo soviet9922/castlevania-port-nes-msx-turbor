@@ -263,6 +263,8 @@ nt_k            equ nt_p+2              ; 1  ... columns
 nt_irq_r2       equ nt_k+1              ; 1  the playfield table the split last showed
 pc_cache        equ nt_irq_r2+1         ; 48 stream_cpu: per page and Simon's slot,
                                         ; its pattern + 1 and colours + 1 (0: unknown)
-        ASSERT pc_cache+48 <= 0xF200    ; (the stack keeps 0xF200-0xF37F)
+vdp38           equ pc_cache+48         ; 1  the VDP is a V9938 (a real MSX2)
+dbg_video       equ vdp38+1             ; 1  debug menu: MSX2 mode on a V9958
+        ASSERT dbg_video+1 <= 0xF200    ; (the stack keeps 0xF200-0xF37F)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 

@@ -278,36 +278,23 @@ medusa_vram:
         ret z
         xor a
         ld (med_erase),a
-        ld a,(med_row)
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        ld de,VRAM_PNT+HUD_ROWS*32
-        add hl,de
-        ld a,(med_col)
-        and 31
-        ld e,a
-        ld d,0
-        add hl,de
-        ld c,4
-.row:
-        push hl
-        call vram_set_write
         ld a,(area_hdr+AH_BLANK)
+        ld c,a
+        ld a,(med_row)
+        ld b,4
+.row:
+        push bc
+        ld de,(med_col)
         ld b,4
 .t:
-        out (VDP_DATA),a
-        call vpace
+        push af                         ; (src/scroll2.asm: the ring's slot,
+        call nt_put                     ; or an MSX2's name tables)
+        pop af
+        inc de
         djnz .t
-        pop hl
-        ld de,32
-        add hl,de
-        dec c
-        jr nz,.row
+        pop bc
+        inc a
+        djnz .row
         ret
 
 ; ---------------------------------------------------------------------------

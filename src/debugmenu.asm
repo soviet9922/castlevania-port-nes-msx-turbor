@@ -5,10 +5,13 @@
 ; ROM was built with). Cursor keys or joystick: up/down choose a line,
 ; left/right change it; SPACE or the whip (M, X, button B) plays the music or
 ; effect shown, or starts the game on START (or on any other line).
-; Runs from RAM (src/ramcode.asm).
+; VIDEO MODE: AUTO (the machine's VDP) or MSX2 (an MSX2+ / turbo R scrolls
+; as an MSX2 does, src/scroll2.asm: for testing; a real MSX2 is always MSX2).
+; Runs from Simon's bank (debug_entry in src/debug2.asm maps it, and starts
+; the game when this returns).
 ; ---------------------------------------------------------------------------
 
-DBG_LINES       equ 6                   ; stage, health, time, music, effect, start
+DBG_LINES       equ 7                   ; stage, health, time, music, effect, video, start
 DBG_TOP         equ 6                   ; screen row of the first line
 
 debug_menu:
@@ -83,7 +86,7 @@ debug_menu:
         call dbg_draw
         ld a,(dbg_go)                   ; (tests)
         or a
-        jr nz,.start
+        ret nz                          ; (debug_entry starts the game)
         ld a,(stick)                    ; one step per press
         ld hl,dbg_stick
         cp (hl)
@@ -132,6 +135,8 @@ debug_menu:
         jr z,.play_sfx
         cp 1
         jr z,.toggle
+        cp 5
+        jr z,.toggle
         cp 2
         jr nz,.start
 .toggle:
@@ -148,32 +153,7 @@ debug_menu:
         jp .loop
 
 .start:
-        xor a
-        ld (dbg_active),a
-        ld (dbg_go),a
-        call music_stop
-        di
-        ld a,(RG8SAV)                   ; sprites back on
-        and 0xFD
-        ld (RG8SAV),a
-        ld b,a
-        ld c,8
-        call vdp_wreg
-        ei
-        call new_game                   ; (area 0)
-        ld a,(dbg_stage)
-        dec a
-        ret z
-        ld e,a                          ; another stage: its first area
-        ld d,0
-        ld hl,dbg_stage_area
-        add hl,de
-        ld a,(hl)
-        call load_area
-        call set_stage_time
-        ld a,1
-        ld (hud_dirty),a
-        ret
+        ret                             ; (debug_entry starts the game)
 
 ; C = +1 / -1: change the chosen line
 dbg_change:
@@ -188,6 +168,14 @@ dbg_change:
         jr z,.music
         cp 4
         jr z,.sfx
+        cp 5
+        ret nz
+        ld a,(vdp38)                    ; video: a real MSX2 stays MSX2
+        or a
+        ret nz
+        ld a,(dbg_video)
+        xor 1
+        ld (dbg_video),a
         ret
 .stage:
         ld a,(dbg_stage)
@@ -328,7 +316,17 @@ dbg_draw:
         jr z,.v_music
         cp 4
         jr z,.v_sfx
-        jr .next
+        cp 5
+        jr nz,.next
+        ld a,(vdp38)                    ; video mode
+        ld hl,dbg_video
+        or (hl)
+        ld hl,dbg_auto
+        jr z,.vstr
+        ld hl,dbg_msx2
+.vstr:
+        ld b,4
+        jr .s
 .v_stage:
         ld a,(dbg_stage)
         ld b,'0'-1
@@ -414,31 +412,6 @@ dbg_print:
         inc hl
         jr .lp
 
-; every frame of the game: infinite health and time
-debug_tick:
-        ld a,(dbg_hp)
-        or a
-        jr z,.time
-        ld a,(hp)
-        cp HP_MAX
-        jr z,.time
-        ld a,HP_MAX
-        ld (hp),a
-        ld a,1
-        ld (hud_dirty),a
-.time:
-        ld a,(dbg_time)
-        or a
-        ret z
-        xor a                           ; the timer never reaches a step
-        ld (time_t),a
-        ret
-
-; the first area of stages 1-18 (255: not in the port yet)
-dbg_stage_area:
-        db 0, 2, 4, 5, 7, 9, 11, 13, 15, 16, 17, 18
-        db 19, 21, 23, 25, 26, 28
-
 dbg_title:      db "CASTLEVANIA MSX  DEBUG MENU", 0
 dbg_help1:      db "UP DOWN CHOOSE, LEFT RIGHT SET", 0
 dbg_help2:      db "SPACE OR WHIP: PLAY OR START", 0
@@ -448,8 +421,11 @@ dbg_labels:
         db "INFINITE TIME   "
         db "MUSIC           "
         db "SOUND EFFECT    "
+        db "VIDEO MODE      "
         db "START GAME      "
 dbg_on:         db "ON "
 dbg_off:        db "OFF"
+dbg_auto:       db "AUTO"
+dbg_msx2:       db "MSX2"
 
         INCLUDE "sound_names.inc"

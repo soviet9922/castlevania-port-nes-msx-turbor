@@ -25,36 +25,21 @@ ctile_show:
         ld a,l
         cp 31
         ret nc
-        add a,e
-        and 31
-        ld (ct_slot),a
+        add hl,de                       ; DE = the candle's left column again
+        ex de,hl
         ld b,0
 .cell:
-        ld a,b                          ; its name table slot
+        push de                         ; DE = its left column
+        ld a,b                          ; the cell's column and row
         and 1
-        ld c,a
-        ld a,(ct_slot)
-        add a,c
-        and 31
-        ld c,a
+        add a,e
+        ld e,a                          ; (areas are under 256 columns wide)
         ld a,b
         srl a
         ld hl,ct_row
         add a,(hl)
-        add a,HUD_ROWS
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        ld a,l
-        or c
-        ld l,a
-        ld de,VRAM_PNT
-        add hl,de
-        push hl
+        ld d,a
+        push de
         ld a,b                          ; its tile: cells + b * 3 + variant
         ld e,a
         add a,a
@@ -67,21 +52,23 @@ ctile_show:
         ld hl,(ct_cells)
         add hl,de
         ld a,(hl)
-        pop hl
+        pop de
         call cq_put
+        pop de
         inc b
         ld a,b
         cp 4
         jr c,.cell
         ret
 
-; HL = name table address, A = tile: into the queue (keeps B)
+; E = world tile column, D = playfield row, A = tile: into the queue (keeps B)
 cq_put:
         push bc
         ld c,a
         ld a,(cq_n)
         cp CQ_MAX
         jr nc,.full
+        push de
         ld e,a
         inc a
         ld (cq_n),a
@@ -90,7 +77,6 @@ cq_put:
         add a,e
         ld e,a
         ld d,0
-        push hl
         ld hl,cq_buf
         add hl,de
         pop de
@@ -112,19 +98,14 @@ candle_vram:
         ld b,a
         ld hl,cq_buf
 .lp:
-        ld a,(hl)
-        di
-        out (VDP_CTRL),a
+        ld e,(hl)                       ; column, row, tile (src/scroll2.asm:
+        inc hl                          ; the ring's slot, or an MSX2's
+        ld a,(hl)                       ; name tables)
         inc hl
-        ld a,(hl)
-        or 0x40
-        out (VDP_CTRL),a
-        ei
+        ld c,(hl)
         inc hl
-        ld a,(hl)
-        out (VDP_DATA),a
-        call vpace
-        inc hl
+        ld d,0
+        call nt_put
         djnz .lp
         xor a
         ld (cq_n),a

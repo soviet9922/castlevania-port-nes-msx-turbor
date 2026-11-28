@@ -612,8 +612,6 @@ door_vram:
 ; one column: map column door_src (rows AH_DOOR_ROW..) -> screen column door_dst
 door_column:
         ld hl,(door_src)                ; AH_TILES + col * PF_ROWS + door row
-        ld d,h
-        ld e,l
         add hl,hl                       ; *2
         push hl
         add hl,hl
@@ -630,34 +628,16 @@ door_column:
         ld a,(area_hdr+AH_DOOR_ROW)
         ld e,a
         ld d,0
-        add hl,de
-        push de
-        ex de,hl                        ; DE = first map tile
-        pop hl                          ; HL = door row * 32
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        ld a,(door_dst)
-        and 31
-        ld c,a
-        ld b,0
-        add hl,bc
-        ld bc,VRAM_PNT+HUD_ROWS*32
-        add hl,bc                       ; HL = its name-table address
+        add hl,de                       ; HL = first map tile
+        ld de,(door_dst)
         ld b,DOOR_ROWS
 .lp:
-        push bc
-        push hl
-        call vram_set_write
-        ld a,(de)
-        out (VDP_DATA),a
-        inc de
-        pop hl
-        ld bc,32
-        add hl,bc
-        pop bc
+        ld c,(hl)                       ; (src/scroll2.asm: the ring's slot,
+        push af                         ; or an MSX2's name tables)
+        call nt_put
+        pop af
+        inc hl
+        inc a
         djnz .lp
         ret
 
@@ -998,27 +978,12 @@ crusher_vram:
         ld h,(ix+1)
         call hl_shr3
         ld (door_dst),hl
-        ld hl,(cam_x)                   ; all 4 columns on the screen, in one
-        call hl_shr3                    ; piece of the name table ring? Then
-        inc hl                          ; a row at a time
-        ex de,hl
-        ld hl,(door_dst)
-        or a
-        sbc hl,de
-        ld a,h
-        or a
-        jr nz,.slow
-        ld a,l
-        cp 32-3
-        jr nc,.slow
-        ld a,(door_dst)
-        and 31
-        cp 32-3
-        jp c,crush_rows
-.slow:
         ld b,4
 .col:
         push bc
+        ld a,(msx2)                     ; (an MSX2: nt_put finds the tables)
+        or a
+        jr nz,.draw
         ld hl,(cam_x)                   ; on the screen? (cam/8 + 1 .. + 32)
         call hl_shr3
         inc hl
@@ -1032,6 +997,7 @@ crusher_vram:
         ld a,l
         cp 32
         jr nc,.skip
+.draw:
         call crush_column
 .skip:
         ld hl,(door_src)
@@ -1044,11 +1010,9 @@ crusher_vram:
         djnz .col
         ret
 
-; one column: map column door_src rows CRUSH_FIRST_ROW.. -> screen column door_dst
+; one column: map column door_src rows CRUSH_FIRST_ROW.. -> world column door_dst
 crush_column:
         ld hl,(door_src)                ; AH_TILES + col * PF_ROWS + first row
-        ld d,h
-        ld e,l
         add hl,hl
         push hl
         add hl,hl
@@ -1064,81 +1028,15 @@ crush_column:
         add hl,de
         ld de,CRUSH_FIRST_ROW
         add hl,de
-        ex de,hl
-        ld a,(door_dst)
-        and 31
-        ld l,a
-        ld h,0
-        ld bc,VRAM_PNT+(HUD_ROWS+CRUSH_FIRST_ROW)*32
-        add hl,bc
+        ld de,(door_dst)
+        ld a,CRUSH_FIRST_ROW
         ld b,CRUSH_ROWS
 .lp:
-        push bc
-        push hl
-        call vram_set_write
-        ld a,(de)
-        out (VDP_DATA),a
-        inc de
-        pop hl
-        ld bc,32
-        add hl,bc
-        pop bc
+        ld c,(hl)                       ; (src/scroll2.asm: the ring's slot,
+        push af                         ; or an MSX2's name tables)
+        call nt_put
+        pop af
+        inc hl
+        inc a
         djnz .lp
-        ret
-
-; the crusher's 4 columns, row by row (all on the screen, no ring wrap):
-; map columns door_src.. rows CRUSH_FIRST_ROW.. -> screen columns door_dst..
-crush_rows:
-        ld hl,(door_src)                ; AH_TILES + col * PF_ROWS + first row
-        add hl,hl
-        push hl
-        add hl,hl
-        add hl,hl
-        push hl
-        add hl,hl
-        pop bc
-        add hl,bc
-        pop bc
-        or a
-        sbc hl,bc                       ; *22 (PF_ROWS)
-        ld de,(area_hdr+AH_TILES)
-        add hl,de
-        ld de,CRUSH_FIRST_ROW
-        add hl,de
-        ex de,hl                        ; DE = first map tile
-        ld a,(door_dst)
-        and 31
-        ld l,a
-        ld h,0
-        ld bc,VRAM_PNT+(HUD_ROWS+CRUSH_FIRST_ROW)*32
-        add hl,bc
-        ld b,CRUSH_ROWS
-.row:
-        push bc
-        push hl
-        push de
-        call vram_set_write
-        ex de,hl
-        ld bc,PF_ROWS
-        ld a,(hl)
-        out (VDP_DATA),a
-        call vpace
-        add hl,bc
-        ld a,(hl)
-        out (VDP_DATA),a
-        call vpace
-        add hl,bc
-        ld a,(hl)
-        out (VDP_DATA),a
-        call vpace
-        add hl,bc
-        ld a,(hl)
-        out (VDP_DATA),a
-        pop de
-        inc de
-        pop hl
-        ld bc,32
-        add hl,bc
-        pop bc
-        djnz .row
         ret

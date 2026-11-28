@@ -8,9 +8,10 @@ ramcode_start:
         INCLUDE "platforms.asm"
         INCLUDE "ctiles2.asm"
         INCLUDE "sprites2.asm"
+        INCLUDE "scroll2.asm"           ; (MSX2 scrolling)
         INCLUDE "area_tab.inc"          ; (generated: the areas' banks)
         IF DEBUG_MENU
-        INCLUDE "debugmenu.asm"
+        INCLUDE "debug2.asm"            ; (the menu itself: Simon's bank)
         ENDIF
 ramcode_end:
         ENT

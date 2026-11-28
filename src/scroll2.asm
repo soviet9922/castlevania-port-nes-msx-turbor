@@ -323,3 +323,96 @@ nt_full:
         ld l,a
         ld (spr_cam),hl
         jp calc_scroll
+
+; One playfield tile: DE = world tile column, A = playfield row, C = tile.
+; MSX2+: the ring's slot (column & 31; the caller knows it is on the
+; screen). MSX2: the shown table, if the column is in it, and the hidden one
+; if the column is written there already. Keeps BC, DE, HL.
+nt_put:
+        push hl
+        push de
+        push bc
+        ld b,a
+        ld a,(msx2)
+        or a
+        jr nz,.msx2
+        ld a,e
+        and 31
+        ld e,a
+        ld d,0
+        call .row                       ; HL = (row + HUD_ROWS) * 32
+        add hl,de
+        ld de,VRAM_PNT
+        add hl,de
+        call vram_set_write
+        ld a,c
+        out (VDP_DATA),a
+        jr .done
+.msx2:
+        push de
+        ld hl,(nt_base)
+        ex de,hl
+        or a
+        sbc hl,de                       ; column - shown table's first
+        ld a,h
+        or a
+        jr nz,.hidden
+        ld a,l
+        cp 32
+        jr nc,.hidden
+        ld a,(nt_cur)
+        call .table
+.hidden:
+        pop de
+        ld hl,(nt_hbase)
+        ex de,hl
+        or a
+        sbc hl,de                       ; column - hidden table's first
+        ld a,h
+        or a
+        jr nz,.done
+        ld a,(nt_prog)
+        or a
+        jr z,.done
+        dec a
+        cp l
+        jr c,.done                      ; (not written there yet)
+        ld a,(nt_cur)
+        xor 1
+        call .table
+.done:
+        pop bc
+        pop de
+        pop hl
+        ret
+; A = table (0 A, 1 B), L = its column, B = row, C = tile
+.table:
+        ld e,l
+        ld d,0
+        or a
+        ld hl,NT_A
+        jr z,.t
+        ld hl,NT_B
+.t:
+        add hl,de
+        push hl
+        call .row
+        pop de
+        add hl,de
+        ld a,1                          ; (both tables are in 0x4000-0x7FFF)
+        call vram_set_write_far
+        ld a,c
+        out (VDP_DATA),a
+        jp vram_r14_zero
+; HL = (B + HUD_ROWS) * 32
+.row:
+        ld a,b
+        add a,HUD_ROWS
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ret
