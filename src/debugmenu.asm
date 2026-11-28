@@ -80,6 +80,9 @@ debug_menu:
         ld hl,dbg_help2
         ld de,VRAM_PNT+21*32+1
         call dbg_print
+        ld hl,dbg_credit
+        ld de,VRAM_PNT+23*32+6
+        call dbg_print
         ei
 .loop:
         call wait_frame
@@ -416,6 +419,7 @@ dbg_print:
 dbg_title:      db "CASTLEVANIA MSX  DEBUG MENU", 0
 dbg_help1:      db "UP DOWN CHOOSE, LEFT RIGHT SET", 0
 dbg_help2:      db "SPACE OR WHIP: PLAY OR START", 0
+dbg_credit:     db "CONVERTED BY SOVIET", 0
 dbg_labels:
         db "START STAGE     "
         db "INFINITE HEALTH "
