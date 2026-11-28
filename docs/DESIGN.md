@@ -172,6 +172,31 @@ spaces the R800's VDP writes itself. So:
   protected (`vram_set_write`, `vdp_wreg`, ...), and every page-2 bank
   switch sets `page2_bank`, which the sound interrupt maps back.
 
+### MSX2 (V9938)
+
+The same ROM runs on an MSX2: start-up reads the VDP's ID (S#1) and, for a
+V9938, scrolls without R#26/R#27 (`src/scroll2.asm`):
+
+- fine scroll with R#18 (display adjust; low nibble 0..7 moves the picture
+  0..7 px left), set at the HUD split by the line interrupt and put back for
+  the HUD by the VBLANK interrupt;
+- coarse scroll with two playfield name tables (0x5400, 0x5800) chosen by
+  R#2 at the same split (the HUD keeps 0x1800). The hidden one is written a
+  few columns a frame for the next 8 px step; the camera waits at the step
+  until it is ready, and nothing is written to the table on the screen;
+- sprites are placed from the camera rounded down to 8 (`spr_cam`), as R#18
+  moves them too; Simon's poses are copied by the CPU (no VDP commands in
+  screen 4 on a V9938), skipping the sprites a page already has;
+- every tile the game changes in the playfield (broken walls, tile candles,
+  doors, crushers, Medusa's statue) goes through `nt_put` (world column,
+  row): the ring's slot on an MSX2+, the shown and the hidden table on an
+  MSX2.
+
+The right edge shows up to 7 px of border (the MSX2+ hides 8 px on the
+left instead). The debug menu's VIDEO MODE: MSX2 runs this on an MSX2+ /
+turbo R for testing. On a 3.58 MHz Z80 the MSX2 way costs about 4 ms more a
+frame while scrolling.
+
 ### Objects
 
 Braziers, their bursts and the items they drop live in 8 object slots

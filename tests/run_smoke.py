@@ -409,7 +409,8 @@ def tcl_script(syms, result_file):
                        set x 680; poke {px_a} [expr {{$x & 255}}]; poke {px_a + 1} [expr {{$x >> 8}}]
                        poke {py} 96; poke {py + 1} 0; set ::crushed 0; crush_watch 200 }}
     after time 142 {{ set f [open "{result_file}" a]; puts $f "crush [peek {cur}] $::crushed"; close $f }}
-    # Medusa: in her room she wakes (the statue's tiles go blank, the screen
+    # Medusa: in her room she wakes (the statue's tiles become the backdrop
+    # tile of their band, AH_BACKDROP; the screen
     # locks); with little health left a whip hit burns her into the orb
     after time 142.1 {{ poke {eoff} 3; poke {syms["area_hdr"] + 44} 10; poke {syms["clear_t"]} 1; poke {syms["clear_phase"]} 4 }}
     after time 142.6 {{ set x 372; poke {px_a} [expr {{$x & 255}}]; poke {px_a + 1} [expr {{$x >> 8}}]
@@ -420,7 +421,7 @@ def tcl_script(syms, result_file):
                        set col [expr {{[peek {syms["med_col"]}] & 31}}]
                        set row [expr {{[peek {syms["med_row"]}] + 3}}]
                        set f [open "{result_file}" a]
-                       puts $f "medusa_wake [expr {{$m >= 0 ? [peek [expr {{$m + 9}}]] : -1}}] [peek {syms["cam_lock"]}] [vpeek [expr {{0x1800 + $row*32 + $col}}]] [peek {syms["area_hdr"] + 45}] [peek {syms["boss_hp"]}]"
+                       puts $f "medusa_wake [expr {{$m >= 0 ? [peek [expr {{$m + 9}}]] : -1}}] [peek {syms["cam_lock"]}] [vpeek [expr {{0x1800 + $row*32 + $col}}]] [peek [expr {{{syms["area_hdr"] + 116} + $row / 8}}]] [peek {syms["boss_hp"]}]"
                        close $f
                        for {{set i 0}} {{$i < 8}} {{incr i}} {{ set b [expr {{{objt} + $i*{obj_size}}}]; if {{[peek $b] == 19}} {{ poke $b 0 }} }}
                        poke {syms["boss_hp"]} 3; poke {syms["invuln_t"]} 250; poke {fa} 0; medusa_pin 80 }}
