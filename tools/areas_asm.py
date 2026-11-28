@@ -239,7 +239,9 @@ def layout(gen_dir, areas):
                     'player_frames:  INCBIN "player_frames.bin"      ; count, then (dy, dx, pattern, colour)',
                     '        INCLUDE "player_frames.inc"             ; player_frame_table (build_sat maps this bank)',
                     '        INCLUDE "player_vram.inc"               ; player_vram_tab: the frames in VRAM',
-                    '        INCLUDE "player_bank.asm"               ; the code that copies them']
+                    '        INCLUDE "player_bank.asm"               ; the code that copies them',
+                    'hud_pgt:        INCBIN "hud_pgt.bin"            ; the HUD\'s tiles (load_graphics)',
+                    'hud_ct:         INCBIN "hud_ct.bin"']
         elif b in sound:
             out += [f'        INCBIN "snd_bank{b}.bin"         ; sound (tools/sound_out.py)']
         elif b == ovl_bank:

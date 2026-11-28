@@ -43,6 +43,19 @@ irq_vblank:
         out (VDP_CTRL),a
         ld a,0x80|26
         out (VDP_CTRL),a
+        ld a,(msx2)                     ; an MSX2: the HUD's R#18 and name table
+        or a
+        jr z,.v58
+        ld a,(RG18SAV)
+        and 0xF0
+        out (VDP_CTRL),a
+        ld a,0x80|18
+        out (VDP_CTRL),a
+        ld a,VRAM_PNT >> 10
+        out (VDP_CTRL),a
+        ld a,0x80|2
+        out (VDP_CTRL),a
+.v58:
 
         ld a,1
         ld (frame_ready),a
@@ -73,6 +86,19 @@ irq_line:
         out (VDP_CTRL),a
         ld a,0x80|26
         out (VDP_CTRL),a
+        ld a,(msx2)                     ; an MSX2: the playfield's name table
+        or a                            ; and R#18 (src/scroll2.asm)
+        jr z,.v58
+        ld a,(scroll_r2)
+        ld (nt_irq_r2),a
+        out (VDP_CTRL),a
+        ld a,0x80|2
+        out (VDP_CTRL),a
+        ld a,(scroll_r18)
+        out (VDP_CTRL),a
+        ld a,0x80|18
+        out (VDP_CTRL),a
+.v58:
 
         ld hl,(line_irq_count)
         inc hl

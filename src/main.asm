@@ -55,11 +55,14 @@ init:
         ld a,1
         ld (ASCII16_PAGE2),a
 
+        ld a,PLAYER_BANK                ; (start-up code and the HUD's tiles are
+        ld (ASCII16_PAGE2),a            ; in Simon's bank)
         call vdp_init
+        call detect_vdp                 ; (an MSX2: src/scroll2.asm)
         call load_graphics
-        ld a,PLAYER_BANK                ; Simon's frames into the VRAM above
-        ld (ASCII16_PAGE2),a            ; 0x8000 (src/player_bank.asm)
-        call player_vram_fill
+        ld a,(msx2)                     ; Simon's frames into the VRAM above
+        or a                            ; 0x8000 (src/player_bank.asm; an
+        call z,player_vram_fill         ; MSX2 copies them with the CPU)
         di
         ld a,1
         ld (ASCII16_PAGE2),a
@@ -235,6 +238,7 @@ enable_page2:
         INCLUDE "input.asm"
         INCLUDE "hud.asm"
         INCLUDE "scroll.asm"
+        INCLUDE "scroll2.asm"
         INCLUDE "player.asm"
         INCLUDE "objects.asm"
         INCLUDE "area.asm"
@@ -252,8 +256,7 @@ jump_table:     INCBIN "player_jump.bin"        ; JUMP_LEN signed dy, rising hal
 kb_table:       INCBIN "player_kb.bin"          ; knock-back arc, same format
 kb_table_end:
 KB_LEN          equ kb_table_end - kb_table
-hud_pgt:        INCBIN "hud_pgt.bin"
-hud_ct:         INCBIN "hud_ct.bin"
+; (the HUD's tiles, hud_pgt / hud_ct: in Simon's bank, see areas.asm)
 
 code_end:
         ASSERT code_end <= 0x8000

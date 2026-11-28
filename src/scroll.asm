@@ -20,6 +20,9 @@ hl_shr3:
 ; Compute the playfield scroll registers from cam_x.
 ;   R#26 = (X + 7) / 8,  R#27 = (-X) & 7   ->  picture moves left by X
 calc_scroll:
+        ld a,(msx2)
+        or a
+        jp nz,calc_scroll2
         ld hl,(cam_x)
         ld a,l
         neg
@@ -126,6 +129,9 @@ upload_column:
 ; Redraw the whole playfield for the current cam_x (interrupts disabled).
 ; ---------------------------------------------------------------------------
 full_redraw:
+        ld a,(msx2)
+        or a
+        jp nz,nt_full
         ld hl,(cam_x)
         call hl_shr3
         inc hl

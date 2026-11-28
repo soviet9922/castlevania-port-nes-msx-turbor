@@ -4306,7 +4306,7 @@ draw_obj:
 .drawn:
         ld l,(ix+1)                     ; screen x of the box
         ld h,(ix+2)
-        ld de,(cam_x)
+        ld de,(spr_cam)
         or a
         sbc hl,de
         ld a,h                          ; visible if -32 <= box x <= 255

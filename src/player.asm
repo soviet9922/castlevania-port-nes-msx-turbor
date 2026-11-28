@@ -1264,8 +1264,9 @@ foot_probe:
 ; Sprites that would be off the left/right edge are parked below the screen.
 ; ---------------------------------------------------------------------------
 build_sat:
+        call scroll_fix                 ; (an MSX2: src/scroll2.asm)
         ld hl,(px)
-        ld de,(cam_x)
+        ld de,(spr_cam)
         or a
         sbc hl,de
         ld (spr_bx),hl

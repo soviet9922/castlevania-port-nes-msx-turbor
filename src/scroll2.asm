@@ -1,0 +1,325 @@
+; ---------------------------------------------------------------------------
+; Horizontal scrolling on an MSX2 (V9938: no R#26/R#27).
+;
+; Fine scroll: R#18 (display adjust), whose low nibble 0..7 moves the picture
+; 0..7 px left; the line interrupt at the HUD split sets it, the VBLANK
+; interrupt puts it back for the HUD.
+; Coarse scroll: the HUD keeps its name table (VRAM_PNT); the playfield is
+; shown from one of two more name tables (NT_A, NT_B), chosen by R#2 at the
+; same split. With camera x X the shown table has world tile columns
+; X/8 .. X/8 + 31 in its columns 0..31. While it is shown the other one is
+; written, a few columns a frame, for the next 8 px step in the camera's
+; way; the camera waits at the step until it is ready, then both registers
+; change at the same split. The picture's right edge shows up to 7 px of
+; border (as the MSX2+ hides 8 px on the left).
+;
+; Sprites move with R#18 too: they are placed from the camera x rounded
+; down to 8 (spr_cam).
+; ---------------------------------------------------------------------------
+
+NT_A            equ 0x5400              ; (free in sprite page 1's 16 KB)
+NT_B            equ 0x5800
+NT_COLS_FRAME   equ 4                   ; hidden table columns written a frame
+
+; (detect_vdp: in Simon's bank, src/player_bank.asm: start-up only)
+
+; VBLANK (calc_scroll on an MSX2): R#18 and R#2 for the playfield from cam_x;
+; at a step to the ready hidden table, it becomes the shown one
+calc_scroll2:
+        ld hl,(cam_x)
+        ld a,(RG18SAV)
+        and 0xF0
+        ld c,a
+        ld a,l
+        and 7
+        or c
+        ld (scroll_r18),a
+        call hl_shr3
+        ld de,(nt_base)
+        or a
+        sbc hl,de
+        jr z,.shown
+        ld a,(nt_prog)
+        cp 32
+        jr c,.shown                     ; (not ready: the camera waits for it)
+        ld hl,(nt_hbase)
+        ld (nt_base),hl
+        ld hl,0xFFFF
+        ld (nt_hbase),hl
+        xor a
+        ld (nt_prog),a
+        ld a,(nt_cur)
+        xor 1
+        ld (nt_cur),a
+.shown:
+        ld a,(nt_cur)
+        or a
+        ld a,NT_A >> 10
+        jr z,.r2
+        ld a,NT_B >> 10
+.r2:
+        ld (scroll_r2),a
+        ret
+
+; Each frame after camera_update: on an MSX2 write some of the hidden table
+; and keep the camera within what can be shown; spr_cam for the sprites
+scroll_fix:
+        ld hl,(cam_x)
+        ld a,(msx2)
+        or a
+        jr nz,.msx2
+        ld (spr_cam),hl
+        ret
+.msx2:
+        ld de,(nt_prevx)                ; the camera's way
+        or a
+        sbc hl,de
+        jr z,.way
+        ld a,1
+        jr nc,.right
+        ld a,0xFF
+.right:
+        ld (nt_dir),a
+.way:
+        ld hl,(nt_base)                 ; the table that step needs
+        ld a,(nt_dir)
+        ld e,a
+        rla
+        sbc a,a
+        ld d,a
+        add hl,de
+        bit 7,h
+        jr nz,.write                    ; (left of column 0: none)
+        ex de,hl
+        ld hl,(nt_hbase)
+        or a
+        sbc hl,de
+        jr z,.write
+        ld (nt_hbase),de                ; another one: start it again
+        xor a
+        ld (nt_prog),a
+.write:
+        ld a,(nt_irq_r2)                ; (the table just switched to is not
+        ld hl,scroll_r2                 ; on the screen yet: the old one is,
+        cp (hl)                         ; and it is the one written next)
+        jr nz,.clamp
+        ld a,(nt_prog)                  ; K = columns this frame
+        sub 32
+        neg
+        jr z,.clamp
+        cp NT_COLS_FRAME
+        jr c,.k
+        ld a,NT_COLS_FRAME
+.k:
+        ld (nt_k),a
+        ld hl,walls_now                 ; nothing to patch in the map's
+        ld a,(hl)                       ; columns (broken walls, tile candles,
+        ld hl,(area_hdr+AH_CTILES)      ; crushers): row by row from the map
+        or (hl)
+        ld hl,(area_hdr+AH_CRUSHERS)
+        or (hl)
+        jr nz,.slow
+        call nt_chunk
+        jr .clamp
+.slow:
+        ld b,NT_COLS_FRAME
+.col:
+        ld a,(nt_prog)
+        cp 32
+        jr nc,.clamp
+        push bc
+        ld e,a
+        ld d,0
+        ld hl,(nt_hbase)
+        add hl,de
+        ex de,hl
+        call prepare_column
+        ld a,(nt_cur)                   ; into the hidden table
+        xor 1
+        call nt_column
+        ld hl,nt_prog
+        inc (hl)
+        pop bc
+        djnz .col
+.clamp:
+        xor a                           ; (prepare_column's column: not for
+        ld (col_pending),a              ; the HUD's name table)
+        ld hl,(nt_base)                 ; lo = base * 8, hi = lo + 7
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld d,h
+        ld e,l
+        ld bc,7
+        add hl,bc
+        ld b,h
+        ld c,l                          ; BC = hi, DE = lo
+        ld a,(nt_prog)
+        cp 32
+        jr c,.limits
+        push hl
+        ld hl,(nt_hbase)                ; ready: one step further its way
+        push de
+        ld de,(nt_base)
+        or a
+        sbc hl,de
+        pop de
+        ld a,l
+        pop hl
+        dec a
+        jr nz,.left_ready
+        ld hl,8
+        add hl,bc
+        ld b,h
+        ld c,l
+        jr .limits
+.left_ready:
+        ld hl,-8
+        add hl,de
+        ex de,hl
+.limits:
+        ld hl,(cam_x)
+        push hl
+        or a
+        sbc hl,de
+        pop hl
+        jr nc,.not_lo
+        ex de,hl                        ; below lo: lo
+.not_lo:
+        push hl
+        or a
+        sbc hl,bc
+        pop hl
+        jr c,.not_hi
+        jr z,.not_hi
+        ld h,b                          ; above hi: hi
+        ld l,c
+.not_hi:
+        ld (cam_x),hl
+        ld (nt_prevx),hl
+        ld a,l
+        and 0xF8
+        ld l,a
+        ld (spr_cam),hl
+        ret
+
+; nt_k columns of the hidden table from nt_prog on, row by row straight from
+; the map (4 tiles a row, auto-increment: about half the time of nt_column)
+nt_chunk:
+        ld a,(nt_cur)
+        or a
+        ld hl,NT_B + HUD_ROWS*32        ; (the hidden one: the other)
+        jr z,.t
+        ld hl,NT_A + HUD_ROWS*32
+.t:
+        ld a,(nt_prog)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld (nt_t),hl
+        ld hl,(nt_hbase)
+        add hl,de                       ; its world column * PF_ROWS
+        add hl,hl
+        ld b,h
+        ld c,l
+        add hl,hl
+        add hl,bc
+        add hl,hl
+        add hl,hl
+        or a
+        sbc hl,bc
+        ld de,(area_hdr+AH_TILES)
+        add hl,de
+        ld (nt_p),hl
+        ld b,PF_ROWS
+.row:
+        push bc
+        ld hl,(nt_t)
+        ld a,1                          ; (both tables are in 0x4000-0x7FFF)
+        call vram_set_write_far
+        ld de,32
+        add hl,de
+        ld (nt_t),hl
+        ld hl,(nt_p)
+        push hl
+        ld a,(nt_k)
+        ld b,a
+        ld de,PF_ROWS
+.k:
+        ld a,(hl)
+        out (VDP_DATA),a
+        call vpace
+        add hl,de
+        djnz .k
+        pop hl
+        inc hl
+        ld (nt_p),hl
+        pop bc
+        djnz .row
+        ld a,(nt_k)
+        ld hl,nt_prog
+        add a,(hl)
+        ld (hl),a
+        jp vram_r14_zero
+
+; col_buf -> column nt_prog of playfield table A (A = 0) or B (A = 1)
+nt_column:
+        or a
+        ld hl,NT_A + HUD_ROWS*32
+        jr z,.t
+        ld hl,NT_B + HUD_ROWS*32
+.t:
+        ld a,(nt_prog)
+        ld e,a
+        ld d,0
+        add hl,de
+        ld de,32
+        ld ix,col_buf
+        ld b,PF_ROWS
+.lp:
+        push hl
+        ld a,1                          ; (both tables are in 0x4000-0x7FFF)
+        call vram_set_write_far
+        pop hl
+        ld a,(ix+0)
+        out (VDP_DATA),a
+        inc ix
+        add hl,de
+        djnz .lp
+        jp vram_r14_zero
+
+; full_redraw on an MSX2 (area load): table A shows the camera's columns
+nt_full:
+        xor a
+        ld (nt_cur),a
+        ld (nt_prog),a
+        ld hl,0xFFFF
+        ld (nt_hbase),hl
+        ld hl,(cam_x)
+        ld (nt_prevx),hl
+        call hl_shr3
+        ld (nt_base),hl
+.lp:
+        ld a,(nt_prog)
+        ld e,a
+        ld d,0
+        ld hl,(nt_base)
+        add hl,de
+        ex de,hl
+        call prepare_column
+        xor a
+        call nt_column
+        ld hl,nt_prog
+        inc (hl)
+        ld a,(hl)
+        cp 32
+        jr c,.lp
+        xor a
+        ld (nt_prog),a
+        ld (col_pending),a
+        ld hl,(cam_x)
+        ld a,l
+        and 0xF8
+        ld l,a
+        ld (spr_cam),hl
+        jp calc_scroll

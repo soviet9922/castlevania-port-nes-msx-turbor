@@ -244,8 +244,25 @@ ct_row          equ ct_var+1            ; 1
 ct_slot         equ ct_row+1            ; 1
 ct_cells        equ ct_slot+1           ; 2
 sv_simon        equ ct_cells+2          ; 1  (unused)
+msx2            equ sv_simon            ; 1  a V9938 (MSX2): src/scroll2.asm
 sv_ncol         equ sv_simon+1          ; 1  sprite_write: the colour columns that changed:
 sv_cols         equ sv_ncol+1           ; 64 (sprite, column) each
-        ASSERT sv_cols+2*MAX_SPRITES <= 0xF200 ; (the stack keeps 0xF200-0xF37F)
+; MSX2 scrolling (src/scroll2.asm)
+nt_cur          equ sv_cols+2*MAX_SPRITES ; 1  playfield name table shown (0: A, 1: B)
+nt_base         equ nt_cur+1            ; 2  its first world tile column
+nt_hbase        equ nt_base+2           ; 2  the hidden table's (0xFFFF: none)
+nt_prog         equ nt_hbase+2          ; 1  its columns written (32: ready)
+nt_dir          equ nt_prog+1           ; 1  the camera's last way (1 right, 0xFF left)
+nt_prevx        equ nt_dir+1            ; 2  cam_x last frame
+scroll_r18      equ nt_prevx+2          ; 1  R#18 for the playfield (fine scroll)
+scroll_r2       equ scroll_r18+1        ; 1  R#2 for the playfield (its name table)
+spr_cam         equ scroll_r2+1         ; 2  the camera x sprites are placed from
+nt_t            equ spr_cam+2           ; 2  nt_chunk: name table address
+nt_p            equ nt_t+2              ; 2  ... map address
+nt_k            equ nt_p+2              ; 1  ... columns
+nt_irq_r2       equ nt_k+1              ; 1  the playfield table the split last showed
+pc_cache        equ nt_irq_r2+1         ; 48 stream_cpu: per page and Simon's slot,
+                                        ; its pattern + 1 and colours + 1 (0: unknown)
+        ASSERT pc_cache+48 <= 0xF200    ; (the stack keeps 0xF200-0xF37F)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 
