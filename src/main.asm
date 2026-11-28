@@ -97,6 +97,9 @@ main_loop:
         call calc_scroll
         ei
 vblank_done:                            ; (tests measure VBLANK work up to here)
+        IF DEBUG_MENU
+        call esc_check                  ; ESC: the debug menu (src/debug2.asm)
+        ENDIF
 
         ; --- game logic ---
         ld a,(game_over_t)              ; game over: wait, then a new game

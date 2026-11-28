@@ -5,6 +5,7 @@
 ; ROM was built with). Cursor keys or joystick: up/down choose a line,
 ; left/right change it; SPACE or the whip (M, X, button B) plays the music or
 ; effect shown, or starts the game on START (or on any other line).
+; ESC during the game comes back here (esc_check in src/debug2.asm).
 ; VIDEO MODE: AUTO (the machine's VDP) or MSX2 (an MSX2+ / turbo R scrolls
 ; as an MSX2 does, src/scroll2.asm: for testing; a real MSX2 is always MSX2).
 ; Runs from Simon's bank (debug_entry in src/debug2.asm maps it, and starts

@@ -265,6 +265,7 @@ pc_cache        equ nt_irq_r2+1         ; 48 stream_cpu: per page and Simon's sl
                                         ; its pattern + 1 and colours + 1 (0: unknown)
 vdp38           equ pc_cache+48         ; 1  the VDP is a V9938 (a real MSX2)
 dbg_video       equ vdp38+1             ; 1  debug menu: MSX2 mode on a V9958
-        ASSERT dbg_video+1 <= 0xF200    ; (the stack keeps 0xF200-0xF37F)
+esc_prev        equ dbg_video+1         ; 1  ESC held last frame (esc_check)
+        ASSERT esc_prev+1 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 

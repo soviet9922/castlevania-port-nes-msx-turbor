@@ -4,6 +4,31 @@
 ; (loading an area maps the area's bank at 0x8000, so not from there).
 ; ---------------------------------------------------------------------------
 
+; Every frame of the game (main loop): ESC pressed (not held from before)
+; leaves the game for the debug menu, which then starts a new one
+esc_check:
+        ld a,7                          ; matrix row 7, bit 2 = ESC (0: down)
+        call SNSMAT
+        cpl
+        and 0x04
+        ld hl,esc_prev
+        ld b,(hl)
+        ld (hl),a
+        ret z                           ; not down
+        ld a,b
+        or a
+        ret nz                          ; down since before
+        pop hl                          ; (out of the frame: back to the menu)
+        xor a                           ; whatever was going on ends
+        ld (dying_t),a
+        ld (game_over_t),a
+        ld (seq_kind),a
+        ld (clear_phase),a
+        ld (clear_t),a
+        ld (keep_player),a
+        call debug_entry
+        jp main_loop
+
 debug_entry:
         ld a,PLAYER_BANK
         ld (page2_bank),a
