@@ -670,9 +670,25 @@ def convert_area(rom, area, index, out_root, nes_rgb, simon_slots, carried=(), p
                                                 for Y in range(8)]))
                     cells.append((c0 + dc, r0 + dr))
             ctiles.append((c0, r0, cells))
+    # breakable walls: the 16x16 block's tile column and row (the records'
+    # y counts from the top of the screen, the HUD's 48 lines included).
+    # Broken, a block shows the backdrop: two extra tiles of it, one in the
+    # band of each of its rows (the same tile number would be another
+    # picture in another band)
+    wl = [((x + x_off) // 8, (y - 48) // 8, it)
+          for x, y, it in convert_objects.walls(rom, area["stage"], area["section"])]
+    wl = [w for w in wl if 0 <= w[0] * 8 < play_px + x_off and 0 <= w[1] < 21]
+    assert len(wl) <= 2, "the engine keeps 2 wall bits per area"
+    if wl:
+        print("  breakable walls:", ", ".join(f"col {c} row {r} item {i:#x}" for c, r, i in wl))
+    wall_extra = len(extra)
+    backdrop = nes_to_slot[pal[0]]
+    for _c, r, _it in wl:
+        for rr in (r, r + 1):
+            extra.append((rr, [[backdrop] * 8 for _ in range(8)]))
     need = convert_objects.needed_frames(
         cl, en, carried, convert_objects.DROP_LISTS[convert_objects.drop_group(area["stage"])],
-        {t[5] for t in tr}, bool(pl))
+        {t[5] for t in tr}, bool(pl), [it for _, _, it in wl])
     if any(ctiles):                      # (no candle sprites then)
         need -= {"candle1", "candle2"}
     # sprite colours the background lacks go into the palette's free slots,
@@ -699,15 +715,6 @@ def convert_area(rom, area, index, out_root, nes_rgb, simon_slots, carried=(), p
     write_object_sprites(out_dir, index, objs)
     n_obj_patterns = objs.n_main
     convert_objects.write_candles(os.path.join(out_dir, "candles.bin"), cl)
-    # breakable walls: the 16x16 block's tile column and row (the records'
-    # y counts from the top of the screen, the HUD's 48 lines included)
-    wl = [((x + x_off) // 8, (y - 48) // 8, it)
-          for x, y, it in convert_objects.walls(rom, area["stage"], area["section"])]
-    wl = [w for w in wl if 0 <= w[0] * 8 < play_px + x_off and 0 <= w[1] < 21]
-    assert len(wl) <= 2, "the engine keeps 2 wall bits per area"
-    if wl:
-        print("  breakable walls:", ", ".join(f"col {c} row {r} item {i:#x}" for c, r, i in wl))
-    convert_objects.write_walls(os.path.join(out_dir, "walls.bin"), wl)
     convert_objects.write_enemies(os.path.join(out_dir, "enemies.bin"), en)
 
     st = [(fx + x_off, fy, tx + x_off, ty, d)
@@ -737,6 +744,10 @@ def convert_area(rom, area, index, out_root, nes_rgb, simon_slots, carried=(), p
             k += 2
     with open(os.path.join(out_dir, "ctiles.bin"), "wb") as f:
         f.write(data)
+    convert_objects.write_walls(os.path.join(out_dir, "walls.bin"),
+                                [(c, r, it, params["extra_tiles"][wall_extra + 2 * i],
+                                  params["extra_tiles"][wall_extra + 2 * i + 1])
+                                 for i, (c, r, it) in enumerate(wl)])
     nxt = AREAS[area.get("next_area", 0)]
     if area.get("exit_kind") == 2 and exit_left:
         # the next stage's last 8 columns are this area's first 8: its x is

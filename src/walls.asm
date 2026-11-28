@@ -5,10 +5,14 @@
 ; item (as a candle's: through candle_item, so the NES's rules apply).
 ;
 ; The area's list (AH_WALLS): count (at most 2), then per wall: tile column
-; (2 bytes), tile row, item code (ITEM_NONE: nothing). Broken walls stay
+; (2 bytes), tile row, item code (ITEM_NONE: nothing), and the tiles it shows
+; broken (the backdrop) in its top row and in its bottom row: a tile in the
+; band of each row, as each band has its own tile set. Broken walls stay
 ; broken until a restart: 2 bits per area in wall_bits, the current area's
 ; in walls_now.
 ; ---------------------------------------------------------------------------
+
+WALL_SIZE       equ 6
 
 ; HL = the wall_bits byte of the current area, B = its bits' shift (0-6)
 wall_bits_of:
@@ -70,37 +74,48 @@ walls_update:
         pop bc
         jr c,wall_break
 .next:
-        inc hl
-        inc hl
-        inc hl
-        inc hl
+        ld de,WALL_SIZE
+        add hl,de
         sla c
         djnz .lp
         ret
 
-; Carry if the whip reaches the wall at HL (NES $A8C6, sub_6_A048): its
-; middle within 16 px of Simon's feet, and across within 8 + 16 px of a point
-; 24 px in front of his middle (the morning star: 8 + 24 px of a point 40 px
-; in front, table $A8D2)
+; Carry if the whip reaches the wall at HL (NES $A8C6, sub_6_A048): his
+; middle line (NES $3F: py + 16, 4 px lower crouched) from 16 px above the
+; wall's middle to 15 px below it (also in a jump: blocks over his head are
+; whipped jumping), and across within 8 + 16 px of a point 24 px in front of
+; his middle (the morning star: 8 + 24 px of a point 40 px in front, table
+; $A8D2)
 wall_whipped:
         ld e,(hl)
         inc hl
         ld d,(hl)
         inc hl
-        ld a,(py+1)
-        or a
-        ret nz                          ; (no carry)
         ld a,(hl)                       ; the wall's middle: row * 8 + 8
         add a,a
         add a,a
         add a,a
         add a,8
-        ld c,a
-        ld a,(py)                       ; his feet: py + 32
-        add a,32
-        sub c
-        add a,15
-        cp 31
+        push de
+        ld e,a
+        ld d,0
+        ld hl,(py)
+        ld bc,16+16                     ; his middle + 16
+        add hl,bc
+        ld a,(crouching)
+        or a
+        jr z,.up
+        ld c,4
+        add hl,bc
+.up:
+        or a
+        sbc hl,de                       ; middle + 16 - the wall's: 0..31
+        pop de
+        ld a,h
+        or a
+        ret nz                          ; (no carry)
+        ld a,l
+        cp 32
         ret nc
         ex de,hl
         add hl,hl
@@ -212,10 +227,18 @@ wall_break:
         pop ix
         ret
 
-; the broken wall at HL on the screen: its 2x2 tiles become the blank tile
+; the broken wall at HL on the screen: its 2x2 tiles become its broken tiles
 ; where its columns are among the 32 shown (the others: walls_patch when
 ; they come in)
 wall_redraw:
+        push hl
+        ld de,4
+        add hl,de
+        ld e,(hl)                       ; its broken tiles: top, bottom row
+        inc hl
+        ld d,(hl)
+        ld (tmp_w),de
+        pop hl
         ld e,(hl)
         inc hl
         ld d,(hl)
@@ -254,12 +277,14 @@ wall_redraw:
         ld l,a
         ld bc,VRAM_PNT
         add hl,bc
-        ld a,(area_hdr+AH_BLANK)
+        ld a,(tmp_w)
         ld c,a
         di
         call .tile
         ld de,32
         add hl,de
+        ld a,(tmp_w+1)
+        ld c,a
         call .tile
         ei
 .off:
@@ -275,8 +300,8 @@ wall_redraw:
         out (VDP_DATA),a
         ret
 
-; prepare_column: col_buf holds tile column DE; broken walls in it become
-; blank (DE kept)
+; prepare_column: col_buf holds tile column DE; broken walls in it show
+; their broken tiles (DE kept)
 walls_patch:
         ld a,(walls_now)
         or a
@@ -303,25 +328,31 @@ walls_patch:
 .in:
         pop hl
         push hl
-        inc hl
-        inc hl
         push de
+        push bc
+        inc hl
+        inc hl
         ld e,(hl)                       ; row
+        inc hl
+        inc hl
+        ld c,(hl)                       ; its broken tiles: top, bottom row
+        inc hl
+        ld b,(hl)
         ld d,0
         ld hl,col_buf
         add hl,de
-        ld a,(area_hdr+AH_BLANK)
-        ld (hl),a
+        ld (hl),c
         inc hl
-        ld (hl),a
+        ld (hl),b
+        pop bc
         pop de
 .out:
         pop hl
 .next:
-        inc hl
-        inc hl
-        inc hl
-        inc hl
+        push de
+        ld de,WALL_SIZE
+        add hl,de
+        pop de
         djnz .lp
         ret
 
@@ -362,10 +393,8 @@ wall_open:
 .out:
         pop hl
 .next:
-        inc hl
-        inc hl
-        inc hl
-        inc hl
+        ld de,WALL_SIZE
+        add hl,de
         djnz .lp
         or a
         ret

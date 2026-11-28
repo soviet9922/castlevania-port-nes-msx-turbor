@@ -479,7 +479,7 @@ is believed to be the hall's. The table that selects them is not found yet.
 
 Measured with `tools/nes_probe/record_simon.lua`, which records RAM and OAM every frame:
 
-- RAM: `$3F` = Y (feet line), `$40` = X (low byte); OAM is DMA'd from `$0200`.
+- RAM: `$3F` = Y (his middle line, see below), `$40` = X (low byte); OAM is DMA'd from `$0200`.
   Sprites are 8x16 (PPUCTRL bit 5) and come from pattern table `$0000`.
 - Simon is 16x32 px: four 8x16 sprites, palette 0. The art faces left and
   is H-flipped to face right. His tiles in set 3 match the ROM exactly.

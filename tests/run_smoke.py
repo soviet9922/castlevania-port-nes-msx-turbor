@@ -456,14 +456,17 @@ def tcl_script(syms, result_file):
     after time 155.6 {{ keymatrixdown 4 0x04; after time 0.05 {{ keymatrixup 4 0x04 }} }}
     after time 156.6 {{ keymatrixdown 4 0x04; after time 0.05 {{ keymatrixup 4 0x04 }} }}
     after time 159.5 {{ set f [open "{result_file}" a]; puts $f "mummies_dead [peek {syms["boss_hp"]}] [count_type 26] [count_type 11]"; close $f }}
-    # a breakable wall (NES $FC78): the end block of the hall's upper ledge
-    # breaks to the whip, drops its 400 bag and lets Simon fall through
+    # a breakable wall (NES $FC78): the end block of the hall's upper ledge,
+    # flush with its floor. As on the NES (the whip at Simon's middle line)
+    # it is whipped jumping from the floor below; it breaks, drops its 400 bag,
+    # and Simon lands back on that floor
     after time 159.6 {{ poke {eoff} 3; poke {syms["area_hdr"] + 44} 1; poke {syms["keep_player"]} 1
                        set x 970; poke {px_a} [expr {{$x & 255}}]; poke {px_a + 1} [expr {{$x >> 8}}]
-                       poke {py} 64; poke {py + 1} 0; poke {syms["facing"]} 0
+                       poke {py} 128; poke {py + 1} 0; poke {syms["facing"]} 0
                        poke {syms["clear_t"]} 1; poke {syms["clear_phase"]} 4 }}
     after time 161.0 {{ poke {eoff} 3; set ::wall0 [peek {syms["walls_now"]}]
-                        keymatrixdown 4 0x04; after time 0.05 {{ keymatrixup 4 0x04 }} }}
+                        keymatrixdown 8 0x01; after time 0.05 {{ keymatrixup 8 0x01 }}
+                        after time 0.02 {{ keymatrixdown 4 0x04; after time 0.05 {{ keymatrixup 4 0x04 }} }} }}
     after time 161.7 {{ set ::wall1 [peek {syms["walls_now"]}]; set ::bag [count_type 3]
                         keymatrixdown 8 0x80 }}
     after time 162.4 {{ keymatrixup 8 0x80 }}
@@ -1374,8 +1377,8 @@ def run():
            ("beaten, the mummies burst and the last leaves the orb",
             block2_enemies["mummies_dead"] == ["0", "0", "1"])]
           if n_areas > 11 and "mummies_dead" in block2_enemies else []),
-        *([("the whip breaks the hall's wall block (NES $FC78): its item drops, Simon falls "
-            "through the hole",
+        *([("the whip breaks the hall's wall block (NES $FC78), jumping from below: its item drops, Simon lands "
+            "on the floor below",
             block2_enemies["wall"][:3] == ["0", "1", "1"] and block2_enemies["wall"][3] == "128"
             and block2_enemies["wall"][4] == "1")]
           if "wall" in block2_enemies else []),

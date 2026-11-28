@@ -498,10 +498,11 @@ def write_platforms(path, plats, x_off):
 
 
 def write_walls(path, wall_list):
-    """count, then per wall: tile column (2 bytes), tile row, item code"""
+    """count, then per wall: tile column (2 bytes), tile row, item code, and
+    the tiles it shows broken in its top and its bottom row"""
     data = bytearray([len(wall_list)])
-    for col, row, item in wall_list:
-        data += bytes([col & 0xFF, col >> 8, row, item])
+    for col, row, item, top, bottom in wall_list:
+        data += bytes([col & 0xFF, col >> 8, row, item, top, bottom])
     with open(path, "wb") as f:
         f.write(data)
 
@@ -631,6 +632,8 @@ def item_frames(code, thrown=False):
     with a thrown sub-weapon held, the double/triple shot)"""
     need = {"smallheart", "bag100", "pop100"}
     kind = code & 15
+    if code == ITEM_SHOT:               # (the double / triple shot, else as code 0)
+        return need | {"shot2", "shot3"} | item_frames(0, thrown)
     if kind == 0:
         need |= {"whipup"} | ({"shot2", "shot3", "bag700", "pop700"} if thrown else set())
     elif kind == ITEM_BAG:
@@ -700,12 +703,16 @@ SUB_FRAMES = {ITEM_DAGGER: {"dagger_fly_r", "dagger_fly_l"},
               ITEM_CROSS: {"cross1", "cross2", "cross3"}}
 
 
-def needed_frames(candle_list, spawners, carried=(), drops=(), treasure_types=(), platforms=False):
+def needed_frames(candle_list, spawners, carried=(), drops=(), treasure_types=(), platforms=False,
+                  wall_items=()):
     """-> set of frame names an area can show (others are left empty).
     carried: the sub-weapon items Simon can have picked up by now; drops: the
-    stage group's random enemy drops."""
+    stage group's random enemy drops; wall_items: its breakable walls' items."""
     need = {"burst1", "burst2", "burst3", "burst4"}
     thrown = any(c in carried for c in (ITEM_DAGGER, ITEM_CROSS, ITEM_HOLYWATER, ITEM_AXE))
+    for item in wall_items:
+        if item != ITEM_NONE:
+            need |= item_frames(item, thrown)
     if any(k > 1 for *_, k in candle_list) or spawners:     # (enemies: their drops)
         need |= item_frames(0, thrown) | item_frames(ITEM_HEART)
         for code in drops:
