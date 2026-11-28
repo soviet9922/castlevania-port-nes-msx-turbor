@@ -394,19 +394,13 @@ stream_cpu:
         add hl,de                       ; + slot * 2
         ld de,pc_cache
         add hl,de
-        ld a,(seq_kind)
-        cp 1
-        jr z,.clipped
-        ld a,(ix+2)
+        ld a,(seq_kind)                 ; (patterns only: a sprite number's
+        cp 1                            ; colours are shared with the objects,
+        jr z,.clipped                   ; which write theirs when Simon has
+        ld a,(ix+2)                     ; fewer sprites: always written)
         inc a
         cp (hl)
-        jr nz,.store
-        inc hl
-        ld a,(ix+3)
-        inc a
-        cp (hl)
-        dec hl
-        jr z,.skip
+        jr z,.colours
 .store:
         ld a,(ix+2)
         inc a
@@ -448,6 +442,7 @@ stream_cpu:
         call clip_pattern               ; (entering the castle gate: cut off)
         ld b,32
         call vram_out_vb
+.colours:
         pop bc
         push bc
         ld l,(ix+3)                     ; colours: player_sct + n*16

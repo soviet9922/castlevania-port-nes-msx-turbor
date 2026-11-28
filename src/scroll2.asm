@@ -19,7 +19,7 @@
 
 NT_A            equ 0x5400              ; (free in sprite page 1's 16 KB)
 NT_B            equ 0x5800
-NT_COLS_FRAME   equ 4                   ; hidden table columns written a frame
+NT_COLS_MIN     equ 3                   ; hidden table columns written a frame (at least)
 
 ; (detect_vdp: in Simon's bank, src/player_bank.asm: start-up only)
 
@@ -102,15 +102,54 @@ scroll_fix:
         ld a,(nt_irq_r2)                ; (the table just switched to is not
         ld hl,scroll_r2                 ; on the screen yet: the old one is,
         cp (hl)                         ; and it is the one written next)
-        jr nz,.clamp
-        ld a,(nt_prog)                  ; K = columns this frame
-        sub 32
+        jp nz,.clamp
+        ld a,(nt_prog)                  ; K = columns this frame: enough to be
+        sub 32                          ; ready when the camera reaches the
+        neg                             ; step (1 px a frame: 8 - fine frames
+        jp z,.clamp                     ; on the way right, fine + 1 left), at
+        ld c,a                          ; least NT_COLS_MIN, at most 8, so the
+        ld hl,(cam_x)                   ; camera never waits at a step
+        call hl_shr3
+        ld de,(nt_base)
+        or a
+        sbc hl,de
+        ld a,1                          ; (it waits already: as fast as can be)
+        jr nz,.fl
+        ld a,(nt_prevx)                 ; the camera shown: its fine scroll
+        and 7
+        ld b,a
+        ld a,(nt_dir)
+        dec a
+        ld a,b
+        jr nz,.fl_left
         neg
-        jr z,.clamp
-        cp NT_COLS_FRAME
-        jr c,.k
-        ld a,NT_COLS_FRAME
+        add a,8
+        jr .fl
+.fl_left:
+        inc a
+.fl:
+        ld b,a                          ; B = frames left (1..8)
+        ld a,c
+        ld e,0
+.div:
+        inc e                           ; E = ceil(C / B)
+        sub b
+        jr z,.k
+        jr nc,.div
 .k:
+        ld a,e
+        cp NT_COLS_MIN
+        jr nc,.kmin
+        ld a,NT_COLS_MIN
+.kmin:
+        cp 8+1
+        jr c,.kmax
+        ld a,8
+.kmax:
+        cp c
+        jr c,.kset
+        ld a,c                          ; (no more than are left)
+.kset:
         ld (nt_k),a
         ld hl,walls_now                 ; nothing to patch in the map's
         ld a,(hl)                       ; columns (broken walls, tile candles,
@@ -122,7 +161,8 @@ scroll_fix:
         call nt_chunk
         jr .clamp
 .slow:
-        ld b,NT_COLS_FRAME
+        ld a,(nt_k)
+        ld b,a
 .col:
         ld a,(nt_prog)
         cp 32
