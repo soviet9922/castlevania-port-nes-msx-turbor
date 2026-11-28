@@ -169,6 +169,9 @@ platforms_update:
         ret
 
 ; Simon moves A (-1 / +1) px with the platform, unless a wall is there
+; (NES: the carry is a speed his x move uses, $9ECE: walls 8 px from his
+; middle at the same heights as a walk, wall_rows; crouched, the x move skips
+; the walls, so a crouch rides under a low ceiling)
 plat_carry:
         ld e,a
         rla
@@ -178,31 +181,38 @@ plat_carry:
         add hl,de
         bit 7,h
         ret nz                          ; (not left of the area)
+        ld a,(crouching)
+        or a
+        jr nz,.move
         push hl
         bit 7,e
         jr nz,.left
         ld de,15
         add hl,de                       ; his right edge
 .left:
+        ld de,wall_rows
+        ld b,5
+.probe:
+        push bc
+        push de
         push hl
-        ld de,(py)
-        ld hl,8
+        ld a,(de)
+        ld e,a
+        ld d,0
+        push hl
+        ld hl,(py)
         add hl,de
         ex de,hl
         pop hl
-        push hl
         call solid_at
         pop hl
+        pop de
+        pop bc
         jr c,.wall
-        ld de,(py)
-        push hl
-        ld hl,24
-        add hl,de
-        ex de,hl
+        inc de
+        djnz .probe
         pop hl
-        call solid_at
-        jr c,.wall
-        pop hl
+.move:
         ld (px),hl
         ret
 .wall:
