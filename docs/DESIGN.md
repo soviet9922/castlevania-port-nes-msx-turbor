@@ -576,7 +576,14 @@ in banks 32 and up, so the area layout does not move.
   triangle 15 x level; 4 at start-up, `SCC_LEVEL`), PSG VOLUME and FM
   VOLUME 15-5 lower every PSG / FM volume by 0-10 steps (`psg_atten`,
   `fm_atten`), for finding the right balance on real hardware. The slots
-  the SCC and MSX-MUSIC were found in are shown under the lines.
+  the SCC and MSX-MUSIC were found in are shown under the lines. Defaults
+  from a turbo R: SCC VOLUME 8, and with an SCC playing PSG VOLUME 11
+  (`SCC_LEVEL`, `SCC_PSG_ATTEN`).
+- GAME SLOT SCC (debug menu, experimental): for a MegaRAM that holds the
+  game and has an SCC of its own (a WonderTANG with its SCC+ switched on by
+  SMRAM.COM), `scc_own` looks for the SCC in the game's own slot. Every SCC
+  write there is made with the ROM's last, unused bank at 0x8000, so a
+  write that misses the SCC lands in that bank, not in the game.
 
 ### MSX-MUSIC (FM)
 

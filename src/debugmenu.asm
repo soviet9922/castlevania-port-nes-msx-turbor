@@ -13,12 +13,15 @@
 ; SCC VOLUME 1-8 (the waveforms' height), PSG VOLUME and FM VOLUME 15-5 (all
 ; the PSG's / FM's volumes lowered): SPACE on them plays the music. The
 ; slots the SCC and MSX-MUSIC were found in are shown below.
+; GAME SLOT SCC (experimental): ON looks for an SCC in the game's own slot
+; (scc_own, src/scc.asm: a MegaRAM such as a WonderTANG with its SCC+ on).
 ; Runs from Simon's bank (debug_entry in src/debug2.asm maps it, and starts
 ; the game when this returns).
 ; ---------------------------------------------------------------------------
 
-DBG_LINES       equ 11                  ; stage, health, time, music, effect, video,
-                                        ; music chip, SCC / PSG / FM volume, start
+DBG_LINES       equ 12                  ; stage, health, time, music, effect, video,
+                                        ; music chip, SCC / PSG / FM volume, game
+                                        ; slot SCC, start
 DBG_TOP         equ 4                   ; screen row of the first line
 dbg_buf         equ col_buf             ; (dbg_slot: a slot as text; free in the menu)
 
@@ -90,18 +93,7 @@ debug_menu:
         ld hl,dbg_credit
         ld de,VRAM_PNT+23*32+6
         call dbg_print
-        ld hl,dbg_scc_at                ; where the chips were found
-        ld de,VRAM_PNT+(DBG_TOP+DBG_LINES+1)*32+3
-        call dbg_print
-        ld a,(scc_found)
-        ld hl,scc_slot
-        call dbg_slot
-        ld hl,dbg_fm_at
-        ld de,VRAM_PNT+(DBG_TOP+DBG_LINES+1)*32+17
-        call dbg_print
-        ld a,(fm_found)
-        ld hl,fm_slot
-        call dbg_slot
+        call dbg_slots
         ei
 .loop:
         call wait_frame
@@ -162,6 +154,8 @@ debug_menu:
         jr z,.toggle
         cp 6
         jr z,.toggle
+        cp 10
+        jr z,.toggle
         cp 7
         jr c,.not_vol
         cp 10
@@ -189,7 +183,7 @@ debug_menu:
 dbg_change:
         ld a,(dbg_sel)
         or a
-        jr z,.stage
+        jp z,.stage
         cp 1
         jp z,.hp
         cp 2
@@ -206,6 +200,8 @@ dbg_change:
         jr z,.psg_vol
         cp 9
         jr z,.fm_vol
+        cp 10
+        jr z,.own
         cp 5
         ret nz
         ld a,(vdp38)                    ; video: a real MSX2 stays MSX2
@@ -215,6 +211,19 @@ dbg_change:
         xor 1
         ld (dbg_video),a
         ret
+.own:
+        call dbg_own                    ; game slot SCC: on (look for it) / off
+        jr z,.own_on
+        xor a
+        ld (scc_found),a
+        ld (psg_atten),a
+        ld a,(fm_found)
+        add a,a
+        ld (chip_sel),a
+        jp dbg_slots
+.own_on:
+        call scc_own                    ; (src/scc.asm)
+        jp dbg_slots
 .scc_vol:
         ld a,(scc_level)                ; 1-8
         add a,c
@@ -388,9 +397,9 @@ dbg_draw:
         or a
         jr z,.v_stage
         cp 1
-        jr z,.v_hp
+        jp z,.v_hp
         cp 2
-        jr z,.v_time
+        jp z,.v_time
         cp 3
         jp z,.v_music
         cp 4
@@ -403,6 +412,8 @@ dbg_draw:
         jr z,.v_psg
         cp 9
         jr z,.v_fm
+        cp 10
+        jr z,.v_own
         cp 5
         jp nz,.next
         ld a,(vdp38)                    ; video mode
@@ -424,6 +435,12 @@ dbg_draw:
         jr z,.vstr
         ld hl,dbg_fm
         jr .vstr
+.v_own:
+        call dbg_own
+        ld hl,dbg_off
+        jp z,.str
+        ld hl,dbg_on
+        jp .str
 .v_scc:
         ld a,(scc_level)
         jr .num
@@ -508,6 +525,40 @@ dbg_draw:
         ei
         ret
 
+; NZ: the SCC found is in the game's own slot (GAME SLOT SCC on)
+dbg_own:
+        ld a,(scc_found)
+        or a
+        ret z
+        ld a,(rom_slot2)
+        ld b,a
+        ld a,(scc_slot)
+        cp b
+        jr z,.yes
+        xor a
+        ret
+.yes:
+        or 1
+        ret
+
+; under the lines: where the SCC and MSX-MUSIC were found
+dbg_slots:
+        di
+        ld hl,dbg_scc_at
+        ld de,VRAM_PNT+(DBG_TOP+DBG_LINES+1)*32+3
+        call dbg_print
+        ld a,(scc_found)
+        ld hl,scc_slot
+        call dbg_slot
+        ld hl,dbg_fm_at
+        ld de,VRAM_PNT+(DBG_TOP+DBG_LINES+1)*32+17
+        call dbg_print
+        ld a,(fm_found)
+        ld hl,fm_slot
+        call dbg_slot
+        ei
+        ret
+
 ; A = found, (HL) = slot id: "P-S", "P" or "NONE" at the VRAM address
 ; dbg_print left
 dbg_slot:
@@ -577,6 +628,7 @@ dbg_labels:
         db "SCC VOLUME      "
         db "PSG VOLUME      "
         db "FM VOLUME       "
+        db "GAME SLOT SCC   "
         db "START GAME      "
 dbg_on:         db "ON "
 dbg_off:        db "OFF"

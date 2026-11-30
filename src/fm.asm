@@ -106,8 +106,12 @@ fm_detect:
 .choose:
         ld a,(scc_found)                ; the music's chip: the SCC (closest
         or a                            ; to the NES), else FM, else the PSG
+        jr z,.no_scc
+        ld a,SCC_PSG_ATTEN              ; (the PSG's balance with the SCC)
+        ld (psg_atten),a
         ld a,1
-        jr nz,.sel
+        jr .sel
+.no_scc:
         ld a,(fm_found)
         add a,a
 .sel:

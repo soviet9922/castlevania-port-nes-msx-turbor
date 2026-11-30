@@ -16,9 +16,14 @@ SCC_WAVE        equ 0x9800              ; 32 bytes a channel
 SCC_FREQ        equ 0x9880              ; low, high (4 bits) a channel
 SCC_VOL         equ 0x988A
 SCC_ENABLE      equ 0x988F
-SCC_LEVEL       equ 4                   ; scc_level at start-up: a pulse 14 x
+SCC_LEVEL       equ 8                   ; scc_level at start-up: a pulse 14 x
                                         ; level high, the triangle 15 x level (the
-                                        ; debug menu's SCC VOLUME changes it)
+                                        ; debug menu's SCC VOLUME changes it; 8:
+                                        ; the full range, tried on a turbo R)
+SCC_PSG_ATTEN   equ 4                   ; with the SCC playing: the PSG's volumes
+                                        ; 4 steps lower (PSG VOLUME 11)
+SCC_SCRATCH     equ ROM_BANKS-1         ; (an SCC in this cartridge's own slot:
+                                        ; an unused bank at 0x8000 meanwhile)
 
 ; A = this cartridge's slot (ENASLT's form; no secondary bits if the
 ; primary slot is not expanded)
@@ -50,13 +55,26 @@ page1_slot:
 ; cartridge. Interrupts off: an expanded slot's secondary register is
 ; reached by putting page 3 (the RAM, the stack) in that slot for a moment.
 scc_select:
+        ld a,(rom_slot2)
+        ld b,a
         ld a,(scc_slot)
+        cp b
+        jr nz,.other
+        ld a,SCC_SCRATCH                ; this cartridge's own (a MegaRAM's
+        ld (ASCII16_PAGE2),a            ; SCC: writes that miss it land there)
+        jr .on
+.other:
         call slot2_set
+.on:
         ld a,0x3F
         ld (0x9000),a
         ret
 scc_deselect:
         ld a,(rom_slot2)
+        call slot2_set
+        ld a,(page2_bank)
+        ld (ASCII16_PAGE2),a
+        ret
 slot2_set:
         ld b,a
         and 3
@@ -131,3 +149,52 @@ scc_tri:
         dec e
         jr nz,.up
         ret
+
+; Debug menu (experimental, for a MegaRAM with an SCC that also holds the
+; game, e.g. a WonderTANG with its SCC+ on): an SCC in this cartridge's own
+; slot? 0x9800 must be writable with 0x3F at 0x9000 and its frequency
+; register (0x9880, write-only on an SCC) must not read back. All of it
+; with the unused bank at 0x8000. Found: the music's chip.
+scc_own:
+        IF ROM_BANKS < 64
+        ret                             ; (no unused bank in a smaller ROM)
+        ELSE
+        di
+        ld a,SCC_SCRATCH
+        ld (ASCII16_PAGE2),a
+        ld a,0x3F
+        ld (0x9000),a
+        ld hl,SCC_WAVE
+        ld a,(hl)
+        cpl
+        ld (hl),a
+        cp (hl)
+        jr nz,.no
+        ld hl,SCC_FREQ
+        ld (hl),0x5A
+        ld a,(hl)
+        cp 0x5A
+        jr z,.no                        ; (reads back: memory)
+        ld a,(rom_slot2)
+        ld (scc_slot),a
+        ld a,1
+        ld (scc_found),a
+        ld (chip_sel),a
+        ld a,SCC_PSG_ATTEN
+        ld (psg_atten),a
+        ld a,0xFF
+        ld (scc_duty),a
+        ld (scc_duty+1),a
+        call scc_tri
+        xor a
+        ld (SCC_VOL),a
+        ld (SCC_VOL+1),a
+        ld (SCC_VOL+2),a
+        ld a,7
+        ld (SCC_ENABLE),a
+.no:
+        ld a,(page2_bank)
+        ld (ASCII16_PAGE2),a
+        ei
+        ret
+        ENDIF
