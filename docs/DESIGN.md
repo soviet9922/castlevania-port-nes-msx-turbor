@@ -585,6 +585,19 @@ in banks 32 and up, so the area layout does not move.
   write there is made with the ROM's last, unused bank at 0x8000, so a
   write that misses the SCC lands in that bank, not in the game.
 
+### CPU TURBO
+
+A Z80 faster than 3.58 MHz (a Goa'uld's 7 MHz turbo) runs the same game at
+the same speed (one step a frame, from the VBLANK) with fewer late frames,
+but the fixed waits between VDP writes and after MSX-MUSIC writes would be
+too short. `turbo_detect` (start-up, `src/scc_init.asm`) counts a frame in
+38-T-state loops (about 1570 at 3.58 MHz, 60 Hz; 1880 at 50 Hz): over 2200
+(5.37 MHz and up) turns CPU TURBO on. `turbo_set` (`src/player_bank.asm`)
+patches the RAM code: `vpace` goes on into `vpace_more` (six more
+`ex (sp),hl`), the MSX2 row writer's three NOPs become `call vpace_more`,
+and the FM waits double. Not on a turbo R (the S1990 spaces the R800's VDP
+writes; `fm_detect` sets the R800's FM waits). Debug menu: CPU TURBO.
+
 ### MSX-MUSIC (FM)
 
 The music is converted a third time for the YM2413 (built into the turbo R

@@ -61,4 +61,13 @@ vram_out_vb:
 vpace:
         ex (sp),hl
         ex (sp),hl
+vpace_t:
+        ret                             ; (CPU TURBO: a nop, on into vpace_more)
+vpace_more:                             ; CPU TURBO (a Z80 at 7 MHz: the same
+        ex (sp),hl                      ; time, in T-states twice as many)
+        ex (sp),hl
+        ex (sp),hl
+        ex (sp),hl
+        ex (sp),hl
+        ex (sp),hl
         ret

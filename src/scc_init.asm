@@ -97,3 +97,32 @@ scc_probe:
         or a
         ret
 
+; Start-up, interrupts off, after fm_detect: a Z80 well above 3.58 MHz (a
+; frame counted in loops of 38 T-states: about 1570 at 60 Hz, 1880 at 50 Hz
+; on 3.58 MHz)? CPU TURBO on (turbo_set, in Simon's bank). Not on a turbo R
+; (the R800 has its own waits).
+turbo_detect:
+        ld a,(MSXVER)
+        cp 3
+        ret nc
+        in a,(0x99)                     ; (S#0: its VBLANK flag cleared)
+.sync:
+        in a,(0x99)
+        rlca
+        jr nc,.sync
+        ld hl,0
+.count:
+        inc hl
+        in a,(0x99)
+        rlca
+        jr nc,.count
+        ld de,-2200                     ; (5.37 MHz and up)
+        add hl,de
+        ret nc
+        ld a,PLAYER_BANK
+        ld (ASCII16_PAGE2),a
+        ld a,1
+        call turbo_set
+        ld a,1
+        ld (ASCII16_PAGE2),a
+        ret

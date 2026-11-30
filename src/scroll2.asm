@@ -292,6 +292,8 @@ scroll_fix:
         ld (spr_cam),hl
         ret
 
+nt_pad          equ nt_rows.pad         ; (turbo_set patches it)
+
 ; nt_k half rows of the hidden table from nt_prog on, straight from the map
 ; (a half row: 16 tiles; they follow each other in the VRAM: one address)
 nt_rows:
@@ -347,7 +349,8 @@ nt_rows:
         add hl,de
         ex (sp),hl
         ex (sp),hl
-        nop
+.pad:
+        nop                             ; (CPU TURBO: call vpace_more)
         nop
         nop
         djnz .k

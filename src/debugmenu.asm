@@ -15,13 +15,15 @@
 ; slots the SCC and MSX-MUSIC were found in are shown below.
 ; GAME SLOT SCC (experimental): ON looks for an SCC in the game's own slot
 ; (scc_own, src/scc.asm: a MegaRAM such as a WonderTANG with its SCC+ on).
+; CPU TURBO: longer waits for a Z80 faster than 3.58 MHz (turbo_set, src/
+; player_bank.asm); on at start-up when a fast Z80 is timed.
 ; Runs from Simon's bank (debug_entry in src/debug2.asm maps it, and starts
 ; the game when this returns).
 ; ---------------------------------------------------------------------------
 
-DBG_LINES       equ 12                  ; stage, health, time, music, effect, video,
+DBG_LINES       equ 13                  ; stage, health, time, music, effect, video,
                                         ; music chip, SCC / PSG / FM volume, game
-                                        ; slot SCC, start
+                                        ; slot SCC, CPU turbo, start
 DBG_TOP         equ 4                   ; screen row of the first line
 dbg_buf         equ col_buf             ; (dbg_slot: a slot as text; free in the menu)
 
@@ -156,6 +158,8 @@ debug_menu:
         jr z,.toggle
         cp 10
         jr z,.toggle
+        cp 11
+        jr z,.toggle
         cp 7
         jr c,.not_vol
         cp 10
@@ -202,6 +206,8 @@ dbg_change:
         jr z,.fm_vol
         cp 10
         jr z,.own
+        cp 11
+        jr z,.turbo
         cp 5
         ret nz
         ld a,(vdp38)                    ; video: a real MSX2 stays MSX2
@@ -211,6 +217,14 @@ dbg_change:
         xor 1
         ld (dbg_video),a
         ret
+.turbo:
+        ld a,(vpace_t)                  ; CPU TURBO: on (vpace_t a nop) / off
+        or a
+        ld a,1
+        jr nz,.t_set
+        xor a
+.t_set:
+        jp turbo_set
 .own:
         call dbg_own                    ; game slot SCC: on (look for it) / off
         jr z,.own_on
@@ -395,7 +409,7 @@ dbg_draw:
         push bc
         ld a,b                          ; value
         or a
-        jr z,.v_stage
+        jp z,.v_stage
         cp 1
         jp z,.v_hp
         cp 2
@@ -414,6 +428,8 @@ dbg_draw:
         jr z,.v_fm
         cp 10
         jr z,.v_own
+        cp 11
+        jr z,.v_turbo
         cp 5
         jp nz,.next
         ld a,(vdp38)                    ; video mode
@@ -435,6 +451,13 @@ dbg_draw:
         jr z,.vstr
         ld hl,dbg_fm
         jr .vstr
+.v_turbo:
+        ld a,(vpace_t)
+        or a
+        ld hl,dbg_on
+        jp z,.str
+        ld hl,dbg_off
+        jp .str
 .v_own:
         call dbg_own
         ld hl,dbg_off
@@ -629,6 +652,7 @@ dbg_labels:
         db "PSG VOLUME      "
         db "FM VOLUME       "
         db "GAME SLOT SCC   "
+        db "CPU TURBO       "
         db "START GAME      "
 dbg_on:         db "ON "
 dbg_off:        db "OFF"

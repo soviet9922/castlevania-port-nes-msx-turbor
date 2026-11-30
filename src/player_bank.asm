@@ -518,3 +518,50 @@ clip_pattern:
         pop bc
         pop de
         ret
+
+; ---------------------------------------------------------------------------
+; CPU TURBO (a Z80 faster than 3.58 MHz, e.g. a Goa'uld's 7 MHz): the waits
+; between VDP writes (vpace, nt_rows) and after MSX-MUSIC writes are made
+; longer, A = 1, or back, A = 0. On at start-up when turbo_detect (src/
+; scc_init.asm) times a fast Z80; the debug menu's CPU TURBO changes it. (A
+; turbo R's R800 has its own: the S1990 spaces its VDP writes, fm_detect
+; its FM waits.) Run with this bank at 0x8000.
+; ---------------------------------------------------------------------------
+turbo_set:
+        or a
+        jr z,.off
+        xor a                           ; vpace: on into vpace_more
+        ld (vpace_t),a
+        ld hl,nt_pad
+        ld (hl),0xCD                    ; call vpace_more
+        inc hl
+        ld de,vpace_more
+        ld (hl),e
+        inc hl
+        ld (hl),d
+        ld a,(fm_dly_d)
+        cp 10
+        ret nc                          ; (the R800's: longer already)
+        ld a,2
+        ld (fm_dly_a),a
+        ld a,10
+        ld (fm_dly_d),a
+        ret
+.off:
+        ld a,0xC9                       ; ret
+        ld (vpace_t),a
+        ld hl,nt_pad
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        ld a,(fm_dly_d)
+        cp 10
+        ret nz
+        ld a,1
+        ld (fm_dly_a),a
+        ld a,5
+        ld (fm_dly_d),a
+        ret

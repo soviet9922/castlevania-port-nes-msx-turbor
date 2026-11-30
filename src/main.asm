@@ -69,6 +69,7 @@ init:
         call fm_detect
         ld a,1
         ld (ASCII16_PAGE2),a
+        call turbo_detect               ; a fast Z80: CPU TURBO on
 
         ld a,PLAYER_BANK                ; (start-up code and the HUD's tiles are
         ld (ASCII16_PAGE2),a            ; in Simon's bank)
