@@ -283,6 +283,11 @@ scc_slot        equ scc_found+1         ; 1  its slot (ENASLT's form)
 rom_slot2       equ scc_slot+1          ; 1  this cartridge's (page 2 back)
 mus_chip        equ rom_slot2+1         ; 1  the music playing is the SCC's (1), FM's (2)
 scc_duty        equ mus_chip+1           ; 2  the pulses' waveforms drawn (0xFF none)
-        ASSERT scc_duty+2 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
+scc_level       equ scc_duty+2          ; 1  the SCC's waveform height (1-8; debug menu)
+psg_atten       equ scc_level+1         ; 1  PSG volumes lowered by (debug menu)
+fm_atten        equ psg_atten+1         ; 1  FM attenuation added (debug menu)
+scc_redraw      equ fm_atten+1          ; 1  the SCC's waveforms to draw again
+fm_slot         equ scc_redraw+1        ; 1  MSX-MUSIC's slot (debug menu)
+        ASSERT fm_slot+1 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 

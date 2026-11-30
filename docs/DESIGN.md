@@ -571,7 +571,12 @@ in banks 32 and up, so the area layout does not move.
   This costs about 0.3 ms a frame.
 - The waveforms are half the SCC's range, which keeps the NES's balance
   between the music and the PSG's noise and effects.
-- Debug menu: MUSIC CHIP cycles through the chips found (SCC, FM, PSG).
+- Debug menu: MUSIC CHIP cycles through the chips found (SCC, FM, PSG);
+  SCC VOLUME 1-8 sets the waveforms' height (a pulse 14 x level, the
+  triangle 15 x level; 4 at start-up, `SCC_LEVEL`), PSG VOLUME and FM
+  VOLUME 15-5 lower every PSG / FM volume by 0-10 steps (`psg_atten`,
+  `fm_atten`), for finding the right balance on real hardware. The slots
+  the SCC and MSX-MUSIC were found in are shown under the lines.
 
 ### MSX-MUSIC (FM)
 

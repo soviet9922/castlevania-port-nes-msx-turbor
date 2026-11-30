@@ -10,13 +10,17 @@
 ; as an MSX2 does, src/scroll2.asm: for testing; a real MSX2 is always MSX2).
 ; MUSIC CHIP: SCC (the music on an SCC found in a slot, src/scc.asm), FM
 ; (MSX-MUSIC, src/fm.asm) or PSG: only the chips found (the PSG always).
+; SCC VOLUME 1-8 (the waveforms' height), PSG VOLUME and FM VOLUME 15-5 (all
+; the PSG's / FM's volumes lowered): SPACE on them plays the music. The
+; slots the SCC and MSX-MUSIC were found in are shown below.
 ; Runs from Simon's bank (debug_entry in src/debug2.asm maps it, and starts
 ; the game when this returns).
 ; ---------------------------------------------------------------------------
 
-DBG_LINES       equ 8                   ; stage, health, time, music, effect, video,
-                                        ; music chip, start
+DBG_LINES       equ 11                  ; stage, health, time, music, effect, video,
+                                        ; music chip, SCC / PSG / FM volume, start
 DBG_TOP         equ 4                   ; screen row of the first line
+dbg_buf         equ col_buf             ; (dbg_slot: a slot as text; free in the menu)
 
 debug_menu:
         di
@@ -86,6 +90,18 @@ debug_menu:
         ld hl,dbg_credit
         ld de,VRAM_PNT+23*32+6
         call dbg_print
+        ld hl,dbg_scc_at                ; where the chips were found
+        ld de,VRAM_PNT+(DBG_TOP+DBG_LINES+1)*32+3
+        call dbg_print
+        ld a,(scc_found)
+        ld hl,scc_slot
+        call dbg_slot
+        ld hl,dbg_fm_at
+        ld de,VRAM_PNT+(DBG_TOP+DBG_LINES+1)*32+17
+        call dbg_print
+        ld a,(fm_found)
+        ld hl,fm_slot
+        call dbg_slot
         ei
 .loop:
         call wait_frame
@@ -146,6 +162,11 @@ debug_menu:
         jr z,.toggle
         cp 6
         jr z,.toggle
+        cp 7
+        jr c,.not_vol
+        cp 10
+        jr c,.play_music                ; (the volumes: hear them)
+.not_vol:
         cp 2
         jr nz,.start
 .toggle:
@@ -170,15 +191,21 @@ dbg_change:
         or a
         jr z,.stage
         cp 1
-        jr z,.hp
+        jp z,.hp
         cp 2
-        jr z,.time
+        jp z,.time
         cp 3
-        jr z,.music
+        jp z,.music
         cp 4
-        jr z,.sfx
+        jp z,.sfx
         cp 6
         jr z,.chip
+        cp 7
+        jr z,.scc_vol
+        cp 8
+        jr z,.psg_vol
+        cp 9
+        jr z,.fm_vol
         cp 5
         ret nz
         ld a,(vdp38)                    ; video: a real MSX2 stays MSX2
@@ -187,6 +214,29 @@ dbg_change:
         ld a,(dbg_video)
         xor 1
         ld (dbg_video),a
+        ret
+.scc_vol:
+        ld a,(scc_level)                ; 1-8
+        add a,c
+        ret z
+        cp 9
+        ret nc
+        ld (scc_level),a
+        ld a,1
+        ld (scc_redraw),a
+        ret
+.psg_vol:
+        ld hl,psg_atten
+        jr .vol
+.fm_vol:
+        ld hl,fm_atten
+.vol:
+        ld a,c                          ; volume 15-5: attenuation 0-10
+        neg                             ; (right: louder)
+        add a,(hl)
+        cp 11
+        ret nc                          ; (also below 0)
+        ld (hl),a
         ret
 .chip:
         ld a,(chip_sel)                 ; music chip: the next one found
@@ -293,8 +343,7 @@ dbg_draw:
         ld b,0
 .line:
         push bc
-        ld a,b                          ; DE = VRAM_PNT + (DBG_TOP + 2*line)*32 + 1
-        add a,a
+        ld a,b                          ; DE = VRAM_PNT + (DBG_TOP + line)*32 + 1
         add a,DBG_TOP
         ld l,a
         ld h,0
@@ -343,11 +392,17 @@ dbg_draw:
         cp 2
         jr z,.v_time
         cp 3
-        jr z,.v_music
+        jp z,.v_music
         cp 4
-        jr z,.v_sfx
+        jp z,.v_sfx
         cp 6
         jr z,.v_chip
+        cp 7
+        jr z,.v_scc
+        cp 8
+        jr z,.v_psg
+        cp 9
+        jr z,.v_fm
         cp 5
         jp nz,.next
         ld a,(vdp38)                    ; video mode
@@ -369,8 +424,21 @@ dbg_draw:
         jr z,.vstr
         ld hl,dbg_fm
         jr .vstr
+.v_scc:
+        ld a,(scc_level)
+        jr .num
+.v_psg:
+        ld a,(psg_atten)
+        jr .v_15
+.v_fm:
+        ld a,(fm_atten)
+.v_15:
+        cpl                             ; 15 - attenuation
+        add a,16
+        jr .num
 .v_stage:
         ld a,(dbg_stage)
+.num:
         ld b,'0'-1
 .tens:
         inc b
@@ -440,6 +508,43 @@ dbg_draw:
         ei
         ret
 
+; A = found, (HL) = slot id: "P-S", "P" or "NONE" at the VRAM address
+; dbg_print left
+dbg_slot:
+        or a
+        ld b,a
+        ld a,(hl)
+        ld hl,dbg_none
+        jr z,.text
+        ld hl,dbg_buf
+        ld c,a
+        and 3
+        add a,'0'
+        ld (hl),a
+        inc hl
+        bit 7,c
+        jr z,.end
+        ld (hl),'-'
+        inc hl
+        ld a,c
+        rrca
+        rrca
+        and 3
+        add a,'0'
+        ld (hl),a
+        inc hl
+.end:
+        ld (hl),0
+        ld hl,dbg_buf
+.text:
+        ld a,(hl)
+        or a
+        ret z
+        out (VDP_DATA),a
+        call vpace
+        inc hl
+        jr .text
+
 ; HL = text (0 at the end), DE = name table address
 dbg_print:
         ex de,hl
@@ -458,6 +563,9 @@ dbg_title:      db "CASTLEVANIA MSX  DEBUG MENU", 0
 dbg_help1:      db "UP DOWN CHOOSE, LEFT RIGHT SET", 0
 dbg_help2:      db "SPACE OR WHIP: PLAY OR START", 0
 dbg_credit:     db "CONVERTED BY SOVIET", 0
+dbg_scc_at:     db "SCC SLOT ", 0
+dbg_fm_at:      db "FM SLOT ", 0
+dbg_none:       db "NONE", 0
 dbg_labels:
         db "START STAGE     "
         db "INFINITE HEALTH "
@@ -466,6 +574,9 @@ dbg_labels:
         db "SOUND EFFECT    "
         db "VIDEO MODE      "
         db "MUSIC CHIP      "
+        db "SCC VOLUME      "
+        db "PSG VOLUME      "
+        db "FM VOLUME       "
         db "START GAME      "
 dbg_on:         db "ON "
 dbg_off:        db "OFF"

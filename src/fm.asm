@@ -66,6 +66,8 @@ fm_detect:
         jr c,.primary
         jr .choose
 .found:
+        ld a,d
+        ld (fm_slot),a
         ld a,1
         ld (fm_found),a
         ld hl,fm_patch                  ; the custom instrument (registers
@@ -209,7 +211,19 @@ fm_write:
         ld hl,mus_state+SS_REGS+8
         ld b,0
         add hl,bc
+        ld a,(hl)                       ; (+ the debug menu's FM VOLUME)
+        and 15
+        ld d,a
+        ld a,(fm_atten)
+        add a,d
+        cp 16
+        jr c,.att
+        ld a,15
+.att:
+        ld d,a
         ld a,(hl)
+        and 0xF0
+        or d
         cp (iy+6)
         jr z,.fnum
         ld (iy+6),a

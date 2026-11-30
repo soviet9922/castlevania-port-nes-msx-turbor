@@ -5,6 +5,8 @@
 ; Start-up, interrupts off: scc_found, scc_slot; the SCC's waveforms
 scc_detect:
         di
+        ld a,SCC_LEVEL
+        ld (scc_level),a
         call page1_slot
         ld (rom_slot2),a
         xor a
@@ -55,21 +57,7 @@ scc_detect:
         ld (scc_duty),a
         ld (scc_duty+1),a
         call scc_select
-        ld hl,SCC_WAVE+64               ; channel 3: the NES triangle's 32
-        ld a,60                         ; steps (15 .. 0, 0 .. 15)
-        ld b,16
-.down:
-        ld (hl),a
-        inc hl
-        sub 8
-        djnz .down
-        ld a,-60
-        ld b,16
-.up:
-        ld (hl),a
-        inc hl
-        add a,8
-        djnz .up
+        call scc_tri                    ; channel 3: the NES triangle
         xor a
         ld (SCC_VOL),a
         ld (SCC_VOL+1),a

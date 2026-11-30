@@ -16,9 +16,9 @@ SCC_WAVE        equ 0x9800              ; 32 bytes a channel
 SCC_FREQ        equ 0x9880              ; low, high (4 bits) a channel
 SCC_VOL         equ 0x988A
 SCC_ENABLE      equ 0x988F
-SCC_PULSE       equ 56                  ; a pulse's height (signed samples: half
-                                        ; the range, so the PSG's noise and effects
-                                        ; keep the NES's balance with the music)
+SCC_LEVEL       equ 4                   ; scc_level at start-up: a pulse 14 x
+                                        ; level high, the triangle 15 x level (the
+                                        ; debug menu's SCC VOLUME changes it)
 
 ; A = this cartridge's slot (ENASLT's form; no secondary bits if the
 ; primary slot is not expanded)
@@ -100,3 +100,34 @@ slot2_set:
 
 ; (scc_detect: src/scc_init.asm, copied to RAM for start-up; scc_write:
 ; src/scc2.asm, in the RAM code)
+
+; page 2 = the SCC: channel 3's waveform, the NES triangle's 32 steps
+; (15 .. 0, 0 .. 15) at 2 x scc_level a step
+scc_tri:
+        ld a,(scc_level)
+        ld c,a
+        add a,a
+        ld b,a                          ; B = a step
+        ld a,c
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        sub c                           ; 15 x level
+        ld hl,SCC_WAVE+64
+        ld e,16
+.down:
+        ld (hl),a
+        inc hl
+        sub b
+        dec e
+        jr nz,.down
+        add a,b
+        ld e,16
+.up:
+        ld (hl),a
+        inc hl
+        add a,b
+        dec e
+        jr nz,.up
+        ret

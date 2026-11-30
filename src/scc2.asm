@@ -7,6 +7,16 @@ scc_write:
         or a
         ret z
         call scc_select
+        ld hl,scc_redraw                ; the debug menu changed the height:
+        ld a,(hl)                       ; the waveforms again
+        or a
+        jr z,.drawn
+        ld (hl),0
+        ld a,0xFF
+        ld (scc_duty),a
+        ld (scc_duty+1),a
+        call scc_tri
+.drawn:
         ld a,(mus_state+SS_ON)
         ld hl,mus_chip
         and (hl)
@@ -58,6 +68,14 @@ scc_duty_set:
         inc h
 .h:
         ld b,(hl)                       ; B = high steps of the 32
+        ld a,(scc_level)                ; D = the height: 14 x level
+        ld d,a
+        add a,a
+        add a,a
+        add a,a
+        sub d
+        add a,a
+        ld d,a
         ld a,c
         rrca
         rrca
@@ -68,10 +86,13 @@ scc_duty_set:
 .lp:
         ld a,b
         or a
-        ld a,-SCC_PULSE
-        jr z,.st
+        jr z,.low
         dec b
-        ld a,SCC_PULSE
+        ld a,d
+        jr .st
+.low:
+        ld a,d
+        neg
 .st:
         ld (hl),a
         inc hl

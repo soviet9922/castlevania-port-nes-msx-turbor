@@ -326,6 +326,23 @@ psg_write:
         or c
         ld (hl),a
 .out:
+        ld a,(psg_atten)                ; (the debug menu's PSG VOLUME)
+        or a
+        jr z,.full
+        ld c,a
+        ld hl,psg_buf+8
+        ld b,3
+.att:
+        ld a,(hl)
+        and 15
+        sub c
+        jr nc,.att_ok
+        xor a
+.att_ok:
+        ld (hl),a
+        inc hl
+        djnz .att
+.full:
         ld a,(psg_buf+7)                ; I/O port A in, B out
         and 0x3F
         or 0x80
