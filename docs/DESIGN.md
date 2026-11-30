@@ -543,3 +543,32 @@ generated `sound.inc`). Two sets provide them:
   maps pulse 1 / pulse 2 / triangle to PSG A / B / C and the noise channel to
   C's noise. DPCM samples are not converted. Like everything made from the
   ROM, the result stays in `build/` and is never committed.
+
+### SCC
+
+With `SOUND=rom` the music is also converted for an SCC (Konami's
+wave-table chip) in another slot, e.g. an SCC game cartridge or a Sound
+Cartridge (openMSX: `-ext scc`). The ROM grows to 1 MB: the SCC streams are
+in banks 32 and up, so the area layout does not move.
+
+- Start-up (`src/scc_init.asm`, run once from the overlays' RAM) looks
+  through every slot but the cartridge's own for one where writing 0x3F to
+  0x9000 makes 0x9800 writable and writing 0 does not (RAM is writable
+  either way).
+- The SCC streams use the PSG streams' format with other registers
+  (`tools/convert_sound.py`): channels 1-2 play the NES pulses with their
+  duty's waveform (12.5, 25, 50 or 75 %, drawn in when it changes), channel
+  3 the NES triangle's own 32 steps. The SCC's clock is twice the NES CPU's,
+  so a pulse's frequency register is its NES timer and the triangle's is
+  2 * timer + 1. The volumes are the NES's (linear on both). The noise stays
+  on the PSG's channel C, so the effects keep the PSG and no longer cut into
+  the music.
+- In the sound interrupt the stream is read first (from this ROM's banks at
+  0x8000); then page 2 is switched to the SCC's slot (`scc_select` in
+  `src/scc.asm`; for an expanded slot page 3 goes to that slot for a moment
+  to reach its secondary register), the registers are written
+  (`scc_write`, `src/scc2.asm`, in the RAM code), and page 2 comes back.
+  This costs about 0.3 ms a frame.
+- The waveforms are half the SCC's range, which keeps the NES's balance
+  between the music and the PSG's noise and effects.
+- Debug menu: MUSIC CHIP SCC / PSG to compare (no SCC found: PSG).

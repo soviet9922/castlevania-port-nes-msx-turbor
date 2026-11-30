@@ -9,6 +9,7 @@ ramcode_start:
         INCLUDE "ctiles2.asm"
         INCLUDE "sprites2.asm"
         INCLUDE "scroll2.asm"           ; (MSX2 scrolling)
+        INCLUDE "scc2.asm"              ; (the SCC's writes)
         INCLUDE "area_tab.inc"          ; (generated: the areas' banks)
         IF DEBUG_MENU
         INCLUDE "debug2.asm"            ; (the menu itself: Simon's bank)
@@ -17,4 +18,14 @@ ramcode_end:
         ENT
 OVL_BASE        equ ramcode_end             ; the RAM overlays (src/overlays.asm)
 RAMCODE_LEN     equ ramcode_end - ramcode_start
+
+; start-up only: copied to the overlays' room and run once (src/main.asm)
+scc_init_src:
+        DISP OVL_BASE
+scc_init_start:
+        INCLUDE "scc_init.asm"
+scc_init_end:
+        ENT
+SCC_INIT_LEN    equ scc_init_end - scc_init_start
+        ASSERT OVL_BASE + SCC_INIT_LEN <= RAMCODE_TOP
         ASSERT RAMCODE + RAMCODE_LEN <= RAMCODE_TOP

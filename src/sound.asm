@@ -45,8 +45,32 @@ music_play:
 .new:
         ld (hl),a
         push ix
+        push bc
+        push de
+        push hl
         ld ix,mus_state
+        ld c,a                          ; C = sound
+        ld a,(scc_found)                ; (3: found, the debug menu chose
+        dec a                           ; the PSG)
+        jr nz,.psg
+        ld a,c
+        call scc_entry                  ; its SCC version, if there is one
+        jr z,.psg
+        di
+        ld a,1
+        ld (mus_scc),a
+        call stream_start.table         ; (interrupts on again)
+        jr .started
+.psg:
+        di
+        xor a
+        ld (mus_scc),a
+        ld a,c
         call stream_start
+.started:
+        pop hl
+        pop de
+        pop bc
         pop ix
 .done:
         pop hl
@@ -101,6 +125,7 @@ stream_start:
         add hl,hl
         ld de,snd_table
         add hl,de
+.table:                                 ; (HL = a table entry)
         di
         ld a,(hl)
         ld (ix+SS_BANK),a
@@ -127,6 +152,24 @@ stream_start:
         ei
         ret
 
+; A = sound -> HL = its scc_table entry; Z: none
+scc_entry:
+        cp SOUND_COUNT
+        jr nc,.none
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,scc_table
+        add hl,de
+        ld a,(hl)
+        or a
+        ret
+.none:
+        xor a
+        ret
+
 ; Silence everything (area load, death, pause...)
 sound_init:
         di
@@ -151,6 +194,7 @@ sound_init:
         ld (mus_state+SS_REGS+7),a
         ld (sfx_state+SS_REGS+7),a
         call psg_write                  ; (the interrupt writes the PSG too)
+        call scc_write
         ei
         ret
 
@@ -163,7 +207,8 @@ sound_frame:
         call stream_step
         ld a,(page2_bank)
         ld (ASCII16_PAGE2),a
-        ; fall through
+        call psg_write
+        jp scc_write                    ; (src/scc.asm)
 
 ; mix (the effect's channels over the music's) and write registers 0-10
 psg_write:
@@ -173,7 +218,24 @@ psg_write:
         ldir
         ld a,(mus_state+SS_ON)
         or a
-        jr nz,.music
+        jr z,.mute
+        ld a,(mus_scc)
+        or a
+        jr z,.music
+        ld hl,psg_buf+7                 ; the SCC's music: the PSG plays only
+        ld a,(hl)                       ; its noise, on C (register 7: the
+        ld (hl),0x1F                    ; noise's volume in bits 4-7)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld (psg_buf+10),a
+        xor a
+        ld (psg_buf+8),a
+        ld (psg_buf+9),a
+        jr .music
+.mute:
         ld hl,psg_buf+8                 ; music off: silent
         ld (hl),a
         inc hl

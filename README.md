@@ -58,6 +58,13 @@ and sound effects, converted to the MSX PSG on your machine:
 make nes SOUND=rom
 ```
 
+With `SOUND=rom` the ROM is 1 MB: the music is also converted for an SCC.
+With an SCC cartridge in another slot (a Konami SCC game, a Sound
+Cartridge; in openMSX `-ext scc`), the music plays on the SCC: the NES
+pulse waves with their own duty cycles and the NES triangle bass. Without
+one it plays on the PSG as before. The debug menu's MUSIC CHIP line switches
+between the two.
+
 ### Debug menu
 
 The ROM starts with a debug menu (and comes back to it after a game over): the

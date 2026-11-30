@@ -57,8 +57,13 @@ init:
         ld de,RAMCODE
         ld bc,RAMCODE_LEN
         ldir
+        ld hl,scc_init_src              ; (the SCC's detection: run once)
+        ld de,OVL_BASE
+        ld bc,SCC_INIT_LEN
+        ldir
         ld a,1
         ld (ASCII16_PAGE2),a
+        call scc_detect                 ; an SCC in a slot: the music on it
 
         ld a,PLAYER_BANK                ; (start-up code and the HUD's tiles are
         ld (ASCII16_PAGE2),a            ; in Simon's bank)
@@ -218,25 +223,7 @@ select_cpu:
 ; Make page 2 (0x8000-0xBFFF) show this cartridge's slot (same as page 1).
 ; ---------------------------------------------------------------------------
 enable_page2:
-        call RSLREG
-        rrca
-        rrca
-        and 3                           ; primary slot of page 1
-        ld c,a
-        ld b,0
-        ld hl,EXPTBL
-        add hl,bc
-        ld a,(hl)
-        and 0x80                        ; expanded flag
-        or c
-        ld c,a
-        inc hl
-        inc hl
-        inc hl
-        inc hl                          ; -> SLTTBL entry
-        ld a,(hl)
-        and 0x0C                        ; secondary slot of page 1
-        or c
+        call page1_slot                 ; (src/scc.asm)
         ld h,0x80
         jp ENASLT
 
@@ -253,6 +240,7 @@ enable_page2:
         INCLUDE "treasure.asm"
         INCLUDE "ctiles.asm"
         INCLUDE "sound.asm"
+        INCLUDE "scc.asm"
         INCLUDE "sound.inc"             ; generated: the sound table, SND_ numbers
 
 ; ---------------------------------------------------------------------------

@@ -272,6 +272,12 @@ sp_r6           equ sp_r5+1             ; 1  ... and R#6
 sp_new          equ sp_r6+1             ; 1  flip_sprites has noted a new page
 split_go        equ sp_new+1            ; 1  for the next split: 1 the scroll, 2 the page
 split_done      equ split_go+1          ; 1  this frame's split has come (irq_line)
-        ASSERT split_done+1 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
+scc_found       equ split_done+1        ; 1  an SCC was found (src/scc.asm): 1;
+                                        ; 3: found, the debug menu chose the PSG
+scc_slot        equ scc_found+1         ; 1  its slot (ENASLT's form)
+rom_slot2       equ scc_slot+1          ; 1  this cartridge's (page 2 back)
+mus_scc         equ rom_slot2+1         ; 1  the music playing is the SCC's
+scc_duty        equ mus_scc+1           ; 2  the pulses' waveforms drawn (0xFF none)
+        ASSERT scc_duty+2 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 

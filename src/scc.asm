@@ -1,0 +1,102 @@
+; ---------------------------------------------------------------------------
+; SCC (Konami's wave-table sound chip) in another slot: the music plays on it
+; when one is found (tools/convert_sound.py makes the streams).
+;
+; Start-up looks through the slots (not this cartridge's) for one where
+; writing 0x3F to 0x9000 makes 0x9800 writable but writing 0 does not (RAM
+; is writable either way). The SCC is reached by switching page 2 to its
+; slot for a moment in the sound interrupt (scc_select / scc_deselect), so
+; the music stream is read first (from this ROM's banks at 0x8000) and its
+; registers then written. Channels 1-2 play the NES pulses (their duty's
+; waveform drawn in when it changes), 3 the triangle; the noise stays on
+; the PSG (src/sound.asm: psg_write).
+; ---------------------------------------------------------------------------
+
+SCC_WAVE        equ 0x9800              ; 32 bytes a channel
+SCC_FREQ        equ 0x9880              ; low, high (4 bits) a channel
+SCC_VOL         equ 0x988A
+SCC_ENABLE      equ 0x988F
+SCC_PULSE       equ 56                  ; a pulse's height (signed samples: half
+                                        ; the range, so the PSG's noise and effects
+                                        ; keep the NES's balance with the music)
+
+; A = this cartridge's slot (ENASLT's form; no secondary bits if the
+; primary slot is not expanded)
+page1_slot:
+        call RSLREG
+        rrca
+        rrca
+        and 3                           ; primary slot of page 1
+        ld c,a
+        ld b,0
+        ld hl,EXPTBL
+        add hl,bc
+        ld a,(hl)
+        and 0x80                        ; expanded flag
+        ld a,c
+        ret z
+        or 0x80
+        ld c,a
+        inc hl
+        inc hl
+        inc hl
+        inc hl                          ; -> SLTTBL entry
+        ld a,(hl)
+        and 0x0C                        ; secondary slot of page 1
+        or c
+        ret
+
+; Page 2 to the SCC's slot (and its SCC registers on), or back to this
+; cartridge. Interrupts off: an expanded slot's secondary register is
+; reached by putting page 3 (the RAM, the stack) in that slot for a moment.
+scc_select:
+        ld a,(scc_slot)
+        call slot2_set
+        ld a,0x3F
+        ld (0x9000),a
+        ret
+scc_deselect:
+        ld a,(rom_slot2)
+slot2_set:
+        ld b,a
+        and 3
+        ld c,a                          ; C = primary slot
+        in a,(0xA8)
+        ld d,a
+        bit 7,b
+        jr z,.primary
+        ld a,c                          ; page 3 in that primary slot
+        rrca
+        rrca
+        ld e,a
+        ld a,d
+        and 0x3F
+        or e
+        out (0xA8),a
+        ld a,(0xFFFF)                   ; its secondary register: page 2's
+        cpl                             ; bits from B
+        and 0xCF
+        ld e,a
+        ld a,b
+        and 0x0C
+        add a,a
+        add a,a
+        or e
+        ld (0xFFFF),a
+        ld a,d
+        out (0xA8),a                    ; (page 3 back)
+.primary:
+        ld a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        ld e,a
+        ld a,d
+        and 0xCF
+        or e
+        out (0xA8),a
+        ret
+
+; (scc_detect: src/scc_init.asm, copied to RAM for start-up; scc_write:
+; src/scc2.asm, in the RAM code)

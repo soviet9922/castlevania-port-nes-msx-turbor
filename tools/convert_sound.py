@@ -17,6 +17,22 @@ triangle's linear counter) and mapped to the PSG every frame:
 
 Output, per sound: a stream of frames, each the PSG registers 0-10 that
 changed (see encode()); writes sound.inc / sound.asm for the engine.
+
+The music is also converted for an SCC (Konami's wave-table chip, played
+when one is found in a slot: src/sound.asm), in the same stream format with
+these 11 registers instead of the PSG's:
+
+    0-5   SCC frequency of channels 1-3 (low, high): pulse 1, pulse 2 and the
+          triangle. The SCC's clock is twice the NES CPU's and a waveform
+          has 32 steps: a pulse's is its timer, the triangle's 2 * timer + 1
+    6     PSG noise period (the noise stays on the PSG, channel C)
+    7     bits 0-1: pulse 1's duty, bits 2-3: pulse 2's, bits 4-7: the
+          noise's PSG volume
+    8-10  SCC volume of channels 1-3 (the NES's 4-bit volumes, linear as on
+          the SCC)
+
+The engine draws the duty's waveform (12.5, 25, 50 or 75 %) into the
+pulse's channel when it changes; channel 3 has the NES triangle's 32 steps.
 """
 
 import math
@@ -216,16 +232,61 @@ def psg_frames(frames):
     return out, used
 
 
+SCC_TRI_VOLUME = 15            # the triangle (no volume control on the NES)
+
+
+def scc_frames(frames):
+    """Per-frame NES writes -> per-frame SCC stream registers 0-10 (see the
+    module's notes)."""
+    apu = Apu()
+    apu.write(0x15, 0x0F)
+    out = []
+    freq = [0, 0, 0]
+    duty = [2, 2]
+    pn = 1
+    for writes in frames:
+        for reg, v in writes:
+            apu.write(reg, v)
+        apu.frame_clocks()
+        vols = []
+        for ch in (0, 1):
+            t = apu.timer[ch]
+            muted = (not apu.len[ch] or t < 8 or
+                     (not apu.r[ch * 4 + 1] & 8 and apu._sweep_target(ch) > 0x7FF))
+            v = 0 if muted else apu.env[ch].volume(apu.r[ch * 4])
+            if v:                       # (silent: the last pitch and duty stay)
+                freq[ch] = t
+                duty[ch] = apu.r[ch * 4] >> 6
+            vols.append(v)
+        t = apu.timer[2]
+        on = apu.len[2] and apu.lin and t >= 2
+        if on:
+            freq[2] = min(2 * t + 1, 0xFFF)
+        vols.append(SCC_TRI_VOLUME if on else 0)
+        p, vn = apu.noise()
+        if vn:
+            pn = p
+        regs = [freq[0] & 0xFF, freq[0] >> 8, freq[1] & 0xFF, freq[1] >> 8,
+                freq[2] & 0xFF, freq[2] >> 8, pn,
+                duty[0] | duty[1] << 2 | vn << 4] + vols
+        out.append(regs)
+    return out
+
+
 def convert(rom_path, out_dir):
     rom = CastlevaniaROM(rom_path)
     os.makedirs(out_dir, exist_ok=True)
-    sounds = []
+    sounds, scc = [], []
     for name, n in NES_SOUNDS.items():
         frames, loop = nes_sound.capture(rom, n)
         regs, used = psg_frames(frames)
         data, loop_off = encode(regs, loop)
         sounds.append((name, data, loop_off if loop is not None else None, used))
-    return sound_out.write(out_dir, sounds)
+        if name in sound_out.MUSIC:
+            data, loop_off = encode(scc_frames(frames), loop)
+            scc.append((name, data, loop_off if loop is not None else None))
+    print(f"SCC music: {sum(len(d) for _, d, _ in scc)} bytes")
+    return sound_out.write(out_dir, sounds, scc)
 
 
 if __name__ == "__main__":

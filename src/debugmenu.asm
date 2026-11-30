@@ -8,12 +8,15 @@
 ; ESC during the game comes back here (esc_check in src/debug2.asm).
 ; VIDEO MODE: AUTO (the machine's VDP) or MSX2 (an MSX2+ / turbo R scrolls
 ; as an MSX2 does, src/scroll2.asm: for testing; a real MSX2 is always MSX2).
+; MUSIC CHIP: SCC (the music on an SCC found in a slot, src/scc.asm) or PSG
+; (without an SCC: always PSG).
 ; Runs from Simon's bank (debug_entry in src/debug2.asm maps it, and starts
 ; the game when this returns).
 ; ---------------------------------------------------------------------------
 
-DBG_LINES       equ 7                   ; stage, health, time, music, effect, video, start
-DBG_TOP         equ 6                   ; screen row of the first line
+DBG_LINES       equ 8                   ; stage, health, time, music, effect, video,
+                                        ; music chip, start
+DBG_TOP         equ 4                   ; screen row of the first line
 
 debug_menu:
         di
@@ -141,6 +144,8 @@ debug_menu:
         jr z,.toggle
         cp 5
         jr z,.toggle
+        cp 6
+        jr z,.toggle
         cp 2
         jr nz,.start
 .toggle:
@@ -172,6 +177,8 @@ dbg_change:
         jr z,.music
         cp 4
         jr z,.sfx
+        cp 6
+        jr z,.chip
         cp 5
         ret nz
         ld a,(vdp38)                    ; video: a real MSX2 stays MSX2
@@ -180,6 +187,13 @@ dbg_change:
         ld a,(dbg_video)
         xor 1
         ld (dbg_video),a
+        ret
+.chip:
+        ld a,(scc_found)                ; music chip: SCC (1) or PSG (3); no
+        or a                            ; SCC (0): PSG
+        ret z
+        xor 2
+        ld (scc_found),a
         ret
 .stage:
         ld a,(dbg_stage)
@@ -320,8 +334,10 @@ dbg_draw:
         jr z,.v_music
         cp 4
         jr z,.v_sfx
+        cp 6
+        jr z,.v_chip
         cp 5
-        jr nz,.next
+        jp nz,.next
         ld a,(vdp38)                    ; video mode
         ld hl,dbg_video
         or (hl)
@@ -331,6 +347,13 @@ dbg_draw:
 .vstr:
         ld b,4
         jr .s
+.v_chip:
+        ld a,(scc_found)
+        dec a
+        ld hl,dbg_scc
+        jr z,.vstr
+        ld hl,dbg_psg
+        jr .vstr
 .v_stage:
         ld a,(dbg_stage)
         ld b,'0'-1
@@ -427,10 +450,13 @@ dbg_labels:
         db "MUSIC           "
         db "SOUND EFFECT    "
         db "VIDEO MODE      "
+        db "MUSIC CHIP      "
         db "START GAME      "
 dbg_on:         db "ON "
 dbg_off:        db "OFF"
 dbg_auto:       db "AUTO"
 dbg_msx2:       db "MSX2"
+dbg_scc:        db "SCC "
+dbg_psg:        db "PSG "
 
         INCLUDE "sound_names.inc"
