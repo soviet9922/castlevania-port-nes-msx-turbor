@@ -265,6 +265,13 @@ pc_cache        equ nt_irq_r2+1         ; 48 stream_cpu: per page and Simon's sl
 vdp38           equ pc_cache+48         ; 1  the VDP is a V9938 (a real MSX2)
 dbg_video       equ vdp38+1             ; 1  debug menu: MSX2 mode on a V9958
 esc_prev        equ dbg_video+1         ; 1  ESC held last frame (esc_check)
-        ASSERT esc_prev+1 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
+st_r18          equ esc_prev+1          ; 1  MSX2: the next R#18 for the playfield
+st_r2           equ st_r18+1            ; 1  ... and R#2 (st_r18, st_r2: as scroll_r18, _r2)
+sp_r5           equ st_r2+1             ; 1  ... the next sprite page's R#5
+sp_r6           equ sp_r5+1             ; 1  ... and R#6
+sp_new          equ sp_r6+1             ; 1  flip_sprites has noted a new page
+split_go        equ sp_new+1            ; 1  for the next split: 1 the scroll, 2 the page
+split_done      equ split_go+1          ; 1  this frame's split has come (irq_line)
+        ASSERT split_done+1 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 

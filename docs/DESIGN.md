@@ -196,6 +196,10 @@ V9938, scrolls without R#26/R#27 (`src/scroll2.asm`):
   `nt_patch` gives it the tiles the map does not have (broken walls,
   destroyed tile candles: `prepare_column`'s patches, only for those
   columns) and has the crushers drawn again;
+- the scroll (R#18, R#2) and the sprite page (R#5, R#6) the VBLANK work
+  sets are applied together at the split (`split_apply`), or at once if a
+  late VBLANK finds this frame's split gone: a new page with the old table
+  would show the sprites 16 px off for a frame at a table change;
 - sprites are placed from 8 x the shown table's first column (`spr_cam`),
   as R#18 moves them too; Simon's poses are copied by the CPU (no VDP
   commands in screen 4 on a V9938), skipping the patterns and colours a

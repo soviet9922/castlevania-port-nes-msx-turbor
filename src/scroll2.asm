@@ -81,14 +81,28 @@ calc_scroll2:
         ld a,l
         and 15
         or c
-        ld (scroll_r18),a
+        ld (st_r18),a
         ld a,(nt_cur)
         or a
         ld a,NT_A >> 10
         jr z,.r2
         ld a,NT_B >> 10
 .r2:
-        ld (scroll_r2),a
+        ld (st_r2),a
+        ld hl,sp_new                    ; the next split applies both (and the
+        ld a,(hl)                       ; sprite page flip_sprites noted), all
+        ld (hl),0                       ; in the same frame: a late VBLANK
+        add a,a                         ; must not show the new sprites with
+        or 1                            ; the old table (16 px apart)
+        ld hl,split_go
+        di
+        or (hl)
+        ld (hl),a
+        ld a,(split_done)               ; this frame's split is gone (a late
+        or a                            ; VBLANK): now, all at once (the
+        ld a,(hl)                       ; lines below get them together)
+        call nz,split_apply
+        ei
         ret
 
 ; Each frame after camera_update: on an MSX2 write some of the hidden table
@@ -152,7 +166,7 @@ scroll_fix:
         ld (nt_prog),a
 .write:
         ld a,(nt_irq_r2)                ; (the table just switched to is not
-        ld hl,scroll_r2                 ; on the screen yet: the old one is,
+        ld hl,st_r2                     ; on the screen yet: the old one is,
         cp (hl)                         ; and it is the hidden one now)
         jp nz,.clamp
         ld a,(nt_hbase+1)

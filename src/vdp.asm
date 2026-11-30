@@ -106,6 +106,9 @@ vram_r14_zero:
 
 ; The current frame (cur_frame, sat_buf): note the hidden page's changes.
 write_player_sprites:
+        ld a,(msx2)                     ; an MSX2: the page shown last is
+        or a                            ; shown from the next split; until
+        call nz,split_wait              ; then it is not the one to write
         ld a,(spr_page)
         xor 1
         ld (spr_back),a
@@ -267,6 +270,21 @@ pc_forget:
         pop hl
         ret
 
+; MSX2: wait for the split to apply the last VBLANK's page (at most two
+; VBLANKs: a frame always has its split)
+split_wait:
+        ld a,(frame_count)
+        ld c,a
+.lp:
+        ld a,(split_go)
+        and 2
+        ret z
+        ld a,(frame_count)
+        sub c
+        cp 2
+        jr c,.lp
+        ret
+
 ; VBLANK: show the page written last frame.
 flip_sprites:
         ld a,(flip_pending)
@@ -283,6 +301,17 @@ flip_sprites:
         ld b,(VRAM_SAT + 0x4000) >> 7 | 7
         ld c,(VRAM_SPT + 0x4000) >> 11
 .set:
+        ld a,(msx2)                     ; an MSX2: at the split, with the
+        or a                            ; scroll (src/scroll2.asm, irq.asm)
+        jr z,.now
+        ld a,b
+        ld (sp_r5),a
+        ld a,c
+        ld (sp_r6),a
+        ld a,1
+        ld (sp_new),a
+        ret
+.now:
         di
         ld a,b
         out (VDP_CTRL),a

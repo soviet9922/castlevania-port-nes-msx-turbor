@@ -60,6 +60,9 @@ dbg_start:
         ld hl,dbg_video                 ; always MSX2)
         or (hl)
         ld (msx2),a
+        xor a                           ; (nothing left for an MSX2's split)
+        ld (split_go),a
+        ld (sp_new),a
         ld hl,pc_cache                  ; (Simon's slots: written either way
         ld b,48                         ; since, unknown)
 .pc:

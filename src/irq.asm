@@ -57,6 +57,8 @@ irq_vblank:
         out (VDP_CTRL),a
         ld a,0x80|2
         out (VDP_CTRL),a
+        xor a                           ; (the playfield's split: still to come)
+        ld (split_done),a
 .v58:
 
         ld a,1
@@ -64,6 +66,41 @@ irq_vblank:
         ld hl,(frame_count)
         inc hl
         ld (frame_count),hl
+        ret
+
+; MSX2, interrupts off: A = split_go (1: st_r18/st_r2 are the new scroll,
+; 2: sp_r5/sp_r6 the new sprite page) applied, then R#2 and R#18 written
+split_apply:
+        or a
+        jr z,.regs
+        rrca
+        jr nc,.no_scroll
+        ld hl,(st_r18)                  ; (st_r18, st_r2 -> scroll_r18, _r2)
+        ld (scroll_r18),hl
+.no_scroll:
+        rrca
+        jr nc,.no_page
+        ld a,(sp_r5)                    ; the sprite page, with them
+        out (VDP_CTRL),a
+        ld a,0x80|5
+        out (VDP_CTRL),a
+        ld a,(sp_r6)
+        out (VDP_CTRL),a
+        ld a,0x80|6
+        out (VDP_CTRL),a
+.no_page:
+        xor a
+        ld (split_go),a
+.regs:
+        ld a,(scroll_r2)
+        ld (nt_irq_r2),a
+        out (VDP_CTRL),a
+        ld a,0x80|2
+        out (VDP_CTRL),a
+        ld a,(scroll_r18)
+        out (VDP_CTRL),a
+        ld a,0x80|18
+        out (VDP_CTRL),a
         ret
 
 irq_line:
@@ -96,15 +133,10 @@ irq_line:
         ld a,(msx2)                     ; an MSX2: the playfield's name table
         or a                            ; and R#18 (src/scroll2.asm)
         jr z,.v58
-        ld a,(scroll_r2)
-        ld (nt_irq_r2),a
-        out (VDP_CTRL),a
-        ld a,0x80|2
-        out (VDP_CTRL),a
-        ld a,(scroll_r18)
-        out (VDP_CTRL),a
-        ld a,0x80|18
-        out (VDP_CTRL),a
+        ld a,1
+        ld (split_done),a
+        ld a,(split_go)                 ; what the last VBLANK work set
+        call split_apply
 .v58:
 
         ld hl,(line_irq_count)
