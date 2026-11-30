@@ -143,8 +143,9 @@ page2_bank      equ swap_boss+1         ; 1  the ROM bank the game has at 0x8000
 mus_id          equ page2_bank+1        ; 1  music playing (SND_ number, 0xFF none)
 mus_state       equ mus_id+1            ; SS_SIZE  music stream (src/sound.asm)
 sfx_state       equ mus_state+20        ; SS_SIZE  sound effect stream
-snd_frame       equ sfx_state+20        ; 2  (unused)
-psg_buf         equ snd_frame+2         ; 11 PSG registers being written
+fm_found        equ sfx_state+20        ; 1  MSX-MUSIC was found (src/fm.asm)
+chip_sel        equ fm_found+1          ; 1  the music's chip: 0 PSG, 1 SCC, 2 FM
+psg_buf         equ chip_sel+1          ; 11 PSG registers being written
 medusa_t        equ psg_buf+11          ; 1  frames to the next Medusa head check
 crush_state     equ medusa_t+1          ; 2*CRUSH_MAX  per crusher: cycle step, frames left
 crush_next      equ crush_state+8       ; 1  crusher redrawn in the next VBLANK
@@ -227,7 +228,12 @@ tr_done         equ wall_row+1          ; 1  hidden treasures given in this area
 tr_t            equ tr_done+1           ; 1  ... frames standing still / pushing
 tr_on           equ tr_t+1              ; 1  ... Simon on a spot this frame
 tr_px           equ tr_on+1             ; 2  ... his x last frame
-RAM_END         equ tr_px+2
+fm_shadow       equ tr_px+2             ; 9  MSX-MUSIC: per channel 1-3 the F-number,
+                                        ; control and instrument/volume written last
+fm_on           equ fm_shadow+9         ; 1  ... its channels may be keyed on
+fm_dly_a        equ fm_on+1             ; 1  ... wait loops after an address write
+fm_dly_d        equ fm_dly_a+1          ; 1  ... and a data write (more on the R800)
+RAM_END         equ fm_dly_d+1
         ASSERT RAM_END < 0xF380
         ASSERT RAM_END <= RAMCODE
 RAMCODE         equ 0xC400              ; code copied from ROM (src/ramcode.asm)
@@ -272,12 +278,11 @@ sp_r6           equ sp_r5+1             ; 1  ... and R#6
 sp_new          equ sp_r6+1             ; 1  flip_sprites has noted a new page
 split_go        equ sp_new+1            ; 1  for the next split: 1 the scroll, 2 the page
 split_done      equ split_go+1          ; 1  this frame's split has come (irq_line)
-scc_found       equ split_done+1        ; 1  an SCC was found (src/scc.asm): 1;
-                                        ; 3: found, the debug menu chose the PSG
+scc_found       equ split_done+1        ; 1  an SCC was found (src/scc.asm)
 scc_slot        equ scc_found+1         ; 1  its slot (ENASLT's form)
 rom_slot2       equ scc_slot+1          ; 1  this cartridge's (page 2 back)
-mus_scc         equ rom_slot2+1         ; 1  the music playing is the SCC's
-scc_duty        equ mus_scc+1           ; 2  the pulses' waveforms drawn (0xFF none)
+mus_chip        equ rom_slot2+1         ; 1  the music playing is the SCC's (1), FM's (2)
+scc_duty        equ mus_chip+1           ; 2  the pulses' waveforms drawn (0xFF none)
         ASSERT scc_duty+2 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 

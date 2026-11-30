@@ -8,8 +8,8 @@
 ; ESC during the game comes back here (esc_check in src/debug2.asm).
 ; VIDEO MODE: AUTO (the machine's VDP) or MSX2 (an MSX2+ / turbo R scrolls
 ; as an MSX2 does, src/scroll2.asm: for testing; a real MSX2 is always MSX2).
-; MUSIC CHIP: SCC (the music on an SCC found in a slot, src/scc.asm) or PSG
-; (without an SCC: always PSG).
+; MUSIC CHIP: SCC (the music on an SCC found in a slot, src/scc.asm), FM
+; (MSX-MUSIC, src/fm.asm) or PSG: only the chips found (the PSG always).
 ; Runs from Simon's bank (debug_entry in src/debug2.asm maps it, and starts
 ; the game when this returns).
 ; ---------------------------------------------------------------------------
@@ -189,12 +189,24 @@ dbg_change:
         ld (dbg_video),a
         ret
 .chip:
-        ld a,(scc_found)                ; music chip: SCC (1) or PSG (3); no
-        or a                            ; SCC (0): PSG
-        ret z
-        xor 2
-        ld (scc_found),a
-        ret
+        ld a,(chip_sel)                 ; music chip: the next one found
+.next_chip:                             ; (PSG, SCC, FM; the PSG always)
+        inc a
+        cp 3
+        jr c,.chip_ok
+        xor a
+.chip_ok:
+        ld (chip_sel),a
+        dec a
+        ret m                           ; PSG
+        ld hl,scc_found
+        jr z,.have
+        ld hl,fm_found
+.have:
+        inc a
+        bit 0,(hl)
+        ret nz
+        jr .next_chip
 .stage:
         ld a,(dbg_stage)
         add a,c
@@ -348,11 +360,14 @@ dbg_draw:
         ld b,4
         jr .s
 .v_chip:
-        ld a,(scc_found)
-        dec a
-        ld hl,dbg_scc
-        jr z,.vstr
+        ld a,(chip_sel)
         ld hl,dbg_psg
+        or a
+        jr z,.vstr
+        ld hl,dbg_scc
+        dec a
+        jr z,.vstr
+        ld hl,dbg_fm
         jr .vstr
 .v_stage:
         ld a,(dbg_stage)
@@ -458,5 +473,6 @@ dbg_auto:       db "AUTO"
 dbg_msx2:       db "MSX2"
 dbg_scc:        db "SCC "
 dbg_psg:        db "PSG "
+dbg_fm:         db "FM  "
 
         INCLUDE "sound_names.inc"

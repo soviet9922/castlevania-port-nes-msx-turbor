@@ -571,4 +571,25 @@ in banks 32 and up, so the area layout does not move.
   This costs about 0.3 ms a frame.
 - The waveforms are half the SCC's range, which keeps the NES's balance
   between the music and the PSG's noise and effects.
-- Debug menu: MUSIC CHIP SCC / PSG to compare (no SCC found: PSG).
+- Debug menu: MUSIC CHIP cycles through the chips found (SCC, FM, PSG).
+
+### MSX-MUSIC (FM)
+
+The music is converted a third time for the YM2413 (built into the turbo R
+and some MSX2+, or an FM-PAC), into banks 40 and up. The SCC plays it when
+there is one; else FM; else the PSG (`chip_sel`).
+
+- Start-up (`fm_detect`, `src/fm.asm`) reads "OPLL" at 0x401C of each other
+  slot (RDSLT); an FM-PAC ("PAC2OPLL") gets its I/O ports on (0x7FF6 bit 0).
+  The custom instrument is set, and the waits after register writes are
+  longer on an R800 (GETCPU).
+- Streams: per channel the F-number and register 0x20 (key, block, a bit
+  that flips when the NES starts the note again: the engine keys off and
+  on, so the instrument's attack comes again) and register 0x30
+  (instrument, attenuation in 3 dB steps from the NES's linear volume). A
+  50 % pulse is the clarinet (odd harmonics, as a square wave), the other
+  duties the custom instrument (modulator x2: odd harmonics, thinner), the
+  triangle the flute. The noise stays on the PSG, as with the SCC.
+- The writer (`fm_write`) and the SCC / FM music tables are in the RAM
+  code's bank, mapped at 0x8000 for it: bank 0 is full. Only the registers
+  that changed are written; about 0.5 ms a frame (the chip's waits).

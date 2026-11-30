@@ -50,21 +50,29 @@ music_play:
         push hl
         ld ix,mus_state
         ld c,a                          ; C = sound
-        ld a,(scc_found)                ; (3: found, the debug menu chose
-        dec a                           ; the PSG)
-        jr nz,.psg
-        ld a,c
-        call scc_entry                  ; its SCC version, if there is one
+        ld a,(chip_sel)                 ; the SCC's or MSX-MUSIC's version,
+        or a                            ; if there is one
         jr z,.psg
+        ld b,a
         di
-        ld a,1
-        ld (mus_scc),a
+        ld a,RAMCODE_BANK               ; (its tables: in that bank)
+        ld (ASCII16_PAGE2),a
+        ld a,c
+        call chip_entry
+        jr z,.no_chip
+        ld a,b
+        ld (mus_chip),a
         call stream_start.table         ; (interrupts on again)
+        ld a,(page2_bank)
+        ld (ASCII16_PAGE2),a
         jr .started
+.no_chip:
+        ld a,(page2_bank)
+        ld (ASCII16_PAGE2),a
 .psg:
         di
         xor a
-        ld (mus_scc),a
+        ld (mus_chip),a
         ld a,c
         call stream_start
 .started:
@@ -152,8 +160,9 @@ stream_start:
         ei
         ret
 
-; A = sound -> HL = its scc_table entry; Z: none
-scc_entry:
+; A = sound, B = chip (1 SCC, 2 FM) -> HL = its entry in scc_table or
+; fm_table; Z: none (keeps B, C)
+chip_entry:
         cp SOUND_COUNT
         jr nc,.none
         ld l,a
@@ -162,6 +171,13 @@ scc_entry:
         add hl,hl
         add hl,hl
         ld de,scc_table
+        djnz .fm
+        inc b
+        jr .add
+.fm:
+        ld b,2
+        ld de,fm_table
+.add:
         add hl,de
         ld a,(hl)
         or a
@@ -195,6 +211,7 @@ sound_init:
         ld (sfx_state+SS_REGS+7),a
         call psg_write                  ; (the interrupt writes the PSG too)
         call scc_write
+        call fm_frame
         ei
         ret
 
@@ -208,7 +225,20 @@ sound_frame:
         ld a,(page2_bank)
         ld (ASCII16_PAGE2),a
         call psg_write
-        jp scc_write                    ; (src/scc.asm)
+        call scc_write                  ; (src/scc2.asm)
+        ; fall through
+
+; MSX-MUSIC: its writer is in the RAM code's bank (src/fm.asm)
+fm_frame:
+        ld a,(fm_found)
+        or a
+        ret z
+        ld a,RAMCODE_BANK
+        ld (ASCII16_PAGE2),a
+        call fm_write
+        ld a,(page2_bank)
+        ld (ASCII16_PAGE2),a
+        ret
 
 ; mix (the effect's channels over the music's) and write registers 0-10
 psg_write:
@@ -219,7 +249,7 @@ psg_write:
         ld a,(mus_state+SS_ON)
         or a
         jr z,.mute
-        ld a,(mus_scc)
+        ld a,(mus_chip)
         or a
         jr z,.music
         ld hl,psg_buf+7                 ; the SCC's music: the PSG plays only

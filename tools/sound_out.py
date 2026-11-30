@@ -59,7 +59,9 @@ FIRST_BANK = 8                  # after the code, area and sprite banks
 BANK_SIZE = 0x4000
 MAX_BANKS = 8                   # ROM: 16 banks in all (256 KB)
 SCC_FIRST_BANK = 32             # the SCC music: after the 512 KB of the rest
-SCC_MAX_BANKS = 16              # (the ROM grows to 1 MB)
+SCC_MAX_BANKS = 8               # (the ROM grows to 1 MB)
+FM_FIRST_BANK = 40              # the FM (MSX-MUSIC) music
+FM_MAX_BANKS = 16
 
 # names the engine uses (src/sound.asm callers); a set may leave some out
 NAMES = ["STAGE", "STAGE2", "STAGE3", "STAGE4", "BOSS", "CLEAR", "DEATH", "GAME_OVER",
@@ -71,11 +73,46 @@ NAMES = ["STAGE", "STAGE2", "STAGE3", "STAGE4", "BOSS", "CLEAR", "DEATH", "GAME_
 MUSIC = {"STAGE", "STAGE2", "STAGE3", "STAGE4", "STAGE5", "STAGE6", "STAGE7", "BOSS", "CLEAR", "DEATH", "GAME_OVER"}
 
 
-def write(out_dir, sounds, scc_sounds=()):
+def chip_table(out_dir, table, chip_sounds, prefix, first, max_banks):
+    """Another chip's music (the SCC's, MSX-MUSIC's): <prefix>_bank<n>.bin
+    from bank first, and <prefix>_table (snd_table's format; bank 0: none)
+    per sound -> the include lines"""
+    blob = bytearray()
+    where_of = {}
+    for name, data, loop in chip_sounds:
+        start = len(blob)
+        blob += data
+        where_of[name] = (start, start + (loop if loop is not None else 0))
+    nb = (len(blob) + BANK_SIZE - 1) // BANK_SIZE
+    if nb > max_banks:
+        raise SystemExit(f"{prefix} music needs {nb} banks, only {max_banks}")
+
+    def where(off):
+        return first + off // BANK_SIZE, 0x8000 + off % BANK_SIZE
+
+    up = prefix.upper()
+    inc = [f"{up}_BANKS equ {nb}", f"{prefix}_table:                       ; (bank 0 = none)"]
+    for name, *_rest in table:
+        if name in where_of:
+            b, a = where(where_of[name][0])
+            lb, la = where(where_of[name][1])
+            inc.append(f"        db {b}, {a & 0xFF}, {a >> 8}, {lb}, {la & 0xFF}, {la >> 8}, 4, 0  ; {name}")
+        else:
+            inc.append(f"        db 0, 0, 0, 0, 0, 0, 0, 0  ; {name}")
+    for f in os.listdir(out_dir):
+        if f.startswith(f"{prefix}_bank") and f.endswith(".bin"):
+            os.remove(os.path.join(out_dir, f))
+    for k in range(nb):
+        with open(os.path.join(out_dir, f"{prefix}_bank{first + k}.bin"), "wb") as f:
+            f.write(bytes(blob[k * BANK_SIZE:(k + 1) * BANK_SIZE]))
+    return inc
+
+
+def write(out_dir, sounds, scc_sounds=(), fm_sounds=()):
     """sounds: list of (name, data bytes, loop offset or None, channel mask).
-    scc_sounds: (name, data bytes, loop offset or None) of the music played
-    when an SCC is found (src/sound.asm): its own banks from SCC_FIRST_BANK,
-    and scc_table (the snd_table format; bank 0: none) per sound."""
+    scc_sounds, fm_sounds: (name, data bytes, loop offset or None) of the
+    music played on an SCC or MSX-MUSIC (src/sound.asm): their own banks
+    from SCC_FIRST_BANK, FM_FIRST_BANK, and scc_table, fm_table."""
     blob = bytearray()
     table = []
     for name, data, loop, mask in sounds:
@@ -103,34 +140,12 @@ def write(out_dir, sounds, scc_sounds=()):
                    f"  ; {name}")
     if not table:
         inc.append("        db 0")
-    sblob = bytearray()
-    stab = {}
-    for name, data, loop in scc_sounds:
-        start = len(sblob)
-        sblob += data
-        stab[name] = (start, start + (loop if loop is not None else 0))
-    sbanks = (len(sblob) + BANK_SIZE - 1) // BANK_SIZE
-    if sbanks > SCC_MAX_BANKS:
-        raise SystemExit(f"SCC music needs {sbanks} banks, only {SCC_MAX_BANKS}")
-
-    def swhere(off):
-        return SCC_FIRST_BANK + off // BANK_SIZE, 0x8000 + off % BANK_SIZE
-
-    inc.append(f"SCC_BANKS equ {sbanks}")
-    inc.append("scc_table:                      ; (the SCC's music: bank 0 = none)")
-    for name, *_rest in table:
-        if name in stab:
-            b, a = swhere(stab[name][0])
-            lb, la = swhere(stab[name][1])
-            inc.append(f"        db {b}, {a & 0xFF}, {a >> 8}, {lb}, {la & 0xFF}, {la >> 8}, 4, 0  ; {name}")
-        else:
-            inc.append(f"        db 0, 0, 0, 0, 0, 0, 0, 0  ; {name}")
-    for f in os.listdir(out_dir):
-        if f.startswith("scc_bank") and f.endswith(".bin"):
-            os.remove(os.path.join(out_dir, f))
-    for k in range(sbanks):
-        with open(os.path.join(out_dir, f"scc_bank{SCC_FIRST_BANK + k}.bin"), "wb") as f:
-            f.write(bytes(sblob[k * BANK_SIZE:(k + 1) * BANK_SIZE]))
+    chips = ["; generated: the SCC's and MSX-MUSIC's music tables - do not edit",
+             "; (in the RAM code's bank: src/ramcode.asm)"]
+    chips += chip_table(out_dir, table, scc_sounds, "scc", SCC_FIRST_BANK, SCC_MAX_BANKS)
+    chips += chip_table(out_dir, table, fm_sounds, "fm", FM_FIRST_BANK, FM_MAX_BANKS)
+    with open(os.path.join(out_dir, "chip_tables.inc"), "w") as f:
+        f.write("\n".join(chips) + "\n")
     with open(os.path.join(out_dir, "sound.inc"), "w") as f:
         f.write("\n".join(inc) + "\n")
 

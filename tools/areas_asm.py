@@ -49,7 +49,9 @@ PLAYER_BANK = 7
 SOUND_FIRST = 8                 # tools/sound_out.py FIRST_BANK
 SOUND_MAX = 8
 SCC_FIRST = 32                  # tools/sound_out.py SCC_FIRST_BANK (the SCC's music)
-SCC_MAX = 16
+SCC_MAX = 8
+FM_FIRST = 40                   # tools/sound_out.py FM_FIRST_BANK (MSX-MUSIC's)
+FM_MAX = 16
 BANK = 0x4000
 MIN_BANKS = 16                  # 256 KB at least
 
@@ -189,6 +191,8 @@ def layout(gen_dir, areas):
              if os.path.exists(os.path.join(gen_dir, f"snd_bank{b}.bin"))]
     scc = [b for b in range(SCC_FIRST, SCC_FIRST + SCC_MAX)
            if os.path.exists(os.path.join(gen_dir, f"scc_bank{b}.bin"))]
+    scc += [b for b in range(FM_FIRST, FM_FIRST + FM_MAX)
+            if os.path.exists(os.path.join(gen_dir, f"fm_bank{b}.bin"))]
     fixed = {0, PLAYER_BANK, *sound, *scc}
     # pieces: (size, kind, area)
     pieces = [(runtime_size(gen_dir, i, a), "run", i) for i, a in enumerate(areas)]
@@ -253,7 +257,8 @@ def layout(gen_dir, areas):
         elif b in sound:
             out += [f'        INCBIN "snd_bank{b}.bin"         ; sound (tools/sound_out.py)']
         elif b in scc:
-            out += [f'        INCBIN "scc_bank{b}.bin"         ; the SCC\'s music (tools/sound_out.py)']
+            kind = "scc" if b < FM_FIRST else "fm"
+            out += [f'        INCBIN "{kind}_bank{b}.bin"         ; the {kind.upper()} music (tools/sound_out.py)']
         elif b == ovl_bank:
             out += ['        INCLUDE "overlays.asm"     ; RAM overlays (copied by load_area)']
         elif b == ramcode_bank:
@@ -278,7 +283,7 @@ def layout(gen_dir, areas):
     lines = player_vram(gen_dir)
     used = sum(s["used"] for s in banks.values())
     print(f"layout: {total} banks ({total * 16} KB): areas in {len(banks)} banks "
-          f"({used // 1024} KB), sound banks {sound}, SCC banks {scc}, overlays bank {ovl_bank}, "
+          f"({used // 1024} KB), sound banks {sound}, SCC / FM banks {scc}, overlays bank {ovl_bank}, "
           f"RAM code bank {ramcode_bank}, Simon in {lines} VRAM lines")
 
 

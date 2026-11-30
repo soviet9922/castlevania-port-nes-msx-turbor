@@ -8,7 +8,7 @@ scc_write:
         ret z
         call scc_select
         ld a,(mus_state+SS_ON)
-        ld hl,mus_scc
+        ld hl,mus_chip
         and (hl)
         jr z,.quiet
         ld a,(mus_state+SS_REGS+7)      ; the pulses' duties

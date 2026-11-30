@@ -28,4 +28,8 @@ scc_init_end:
         ENT
 SCC_INIT_LEN    equ scc_init_end - scc_init_start
         ASSERT OVL_BASE + SCC_INIT_LEN <= RAMCODE_TOP
+
+; MSX-MUSIC: run from this bank at 0x8000 (src/sound.asm fm_frame maps it)
+        INCLUDE "fm.asm"
+        INCLUDE "chip_tables.inc"       ; (generated: scc_table, fm_table)
         ASSERT RAMCODE + RAMCODE_LEN <= RAMCODE_TOP

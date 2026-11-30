@@ -33,6 +33,19 @@ these 11 registers instead of the PSG's:
 
 The engine draws the duty's waveform (12.5, 25, 50 or 75 %) into the
 pulse's channel when it changes; channel 3 has the NES triangle's 32 steps.
+
+And for MSX-MUSIC (the YM2413 FM chip: built into the turbo R and some
+MSX2+, or an FM-PAC), the same format again, for its channels 1-3:
+
+    0-5   per channel: F-number's low 8 bits (YM2413 register 0x10+ch),
+          then register 0x20+ch: bits 0-3 block and F-number bit 8, bit 4
+          key on, bit 6 flips when the NES starts the note again (the
+          engine keys off and on: the instrument's attack again)
+    6, 7  the noise, as for the SCC (on the PSG)
+    8-10  register 0x30+ch: instrument (high 4 bits) and attenuation (3 dB
+          steps). A 50 % pulse is the clarinet (odd harmonics, as a square
+          wave), the other duties the custom instrument (a thinner square:
+          src/fm.asm), the triangle the flute
 """
 
 import math
@@ -273,10 +286,78 @@ def scc_frames(frames):
     return out
 
 
+FM_RATE = 3579545 / 72          # the YM2413's sample rate
+FM_CLARINET, FM_FLUTE, FM_CUSTOM = 5, 4, 0
+FM_TRI_ATTEN = 1
+
+
+def fm_pitch(f):
+    """frequency (Hz) -> (block, F-number) of the YM2413"""
+    for b in range(8):
+        fn = round(f * 2 ** (19 - b) / FM_RATE)
+        if fn <= 511:
+            return b, max(1, fn)
+    return 7, 511
+
+
+def fm_atten(v):
+    """NES 4-bit (linear) volume -> YM2413 attenuation (3 dB steps)"""
+    return max(0, min(15, round(2 * math.log2(15 / v))))
+
+
+def fm_frames(frames):
+    """Per-frame NES writes -> per-frame FM stream registers 0-10 (see the
+    module's notes)."""
+    apu = Apu()
+    apu.write(0x15, 0x0F)
+    out = []
+    pitch = [(4, 290)] * 3
+    inst = [FM_CLARINET, FM_CLARINET, FM_FLUTE]
+    flip = [0, 0, 0]
+    pn = 1
+    for writes in frames:
+        started = set()
+        for reg, v in writes:
+            apu.write(reg, v)
+            if reg in (3, 7, 0xB):
+                started.add(reg // 4)
+        apu.frame_clocks()
+        ctl, vol = [], []
+        for ch in (0, 1):
+            t = apu.timer[ch]
+            muted = (not apu.len[ch] or t < 8 or
+                     (not apu.r[ch * 4 + 1] & 8 and apu._sweep_target(ch) > 0x7FF))
+            v = 0 if muted else apu.env[ch].volume(apu.r[ch * 4])
+            if v:
+                pitch[ch] = fm_pitch(1789773 / (16 * (t + 1)))
+                inst[ch] = FM_CLARINET if apu.r[ch * 4] >> 6 == 2 else FM_CUSTOM
+                if ch in started:
+                    flip[ch] ^= 1
+            ctl.append((pitch[ch], v > 0))
+            vol.append(inst[ch] << 4 | (fm_atten(v) if v else 15))
+        t = apu.timer[2]
+        on = bool(apu.len[2] and apu.lin and t >= 2)
+        if on:
+            pitch[2] = fm_pitch(1789773 / (32 * (t + 1)))
+            if 2 in started:
+                flip[2] ^= 1
+        ctl.append((pitch[2], on))
+        vol.append(inst[2] << 4 | (FM_TRI_ATTEN if on else 15))
+        p, vn = apu.noise()
+        if vn:
+            pn = p
+        regs = []
+        for ch, ((b, fn), key) in enumerate(ctl):
+            regs += [fn & 0xFF, flip[ch] << 6 | key << 4 | b << 1 | fn >> 8]
+        regs += [pn, vn << 4] + vol
+        out.append(regs)
+    return out
+
+
 def convert(rom_path, out_dir):
     rom = CastlevaniaROM(rom_path)
     os.makedirs(out_dir, exist_ok=True)
-    sounds, scc = [], []
+    sounds, scc, fm = [], [], []
     for name, n in NES_SOUNDS.items():
         frames, loop = nes_sound.capture(rom, n)
         regs, used = psg_frames(frames)
@@ -285,8 +366,11 @@ def convert(rom_path, out_dir):
         if name in sound_out.MUSIC:
             data, loop_off = encode(scc_frames(frames), loop)
             scc.append((name, data, loop_off if loop is not None else None))
-    print(f"SCC music: {sum(len(d) for _, d, _ in scc)} bytes")
-    return sound_out.write(out_dir, sounds, scc)
+            data, loop_off = encode(fm_frames(frames), loop)
+            fm.append((name, data, loop_off if loop is not None else None))
+    print(f"SCC music: {sum(len(d) for _, d, _ in scc)} bytes, "
+          f"FM music: {sum(len(d) for _, d, _ in fm)} bytes")
+    return sound_out.write(out_dir, sounds, scc, fm)
 
 
 if __name__ == "__main__":

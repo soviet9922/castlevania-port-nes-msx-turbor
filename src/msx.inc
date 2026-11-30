@@ -6,6 +6,9 @@
 CGTABL          equ 0x0004      ; word: address of the BIOS 8x8 font
 ENASLT          equ 0x0024      ; select slot H (page) / A (slot id)
 MSXVER          equ 0x002D      ; 0=MSX1 1=MSX2 2=MSX2+ 3=turbo R
+RDSLT           equ 0x000C      ; read slot A, address HL -> A
+WRSLT           equ 0x0014      ; write E to slot A, address HL
+GETCPU          equ 0x0183      ; turbo R only: -> A = 0 Z80, 1 R800 ROM, 2 R800 DRAM
 GTSTCK          equ 0x00D5      ; A=port (0=cursor keys) -> A=direction 0..8
 GTTRIG          equ 0x00D8      ; A=trigger id -> A=0xFF if pressed
 RSLREG          equ 0x0138      ; read primary slot register

@@ -64,6 +64,11 @@ init:
         ld a,1
         ld (ASCII16_PAGE2),a
         call scc_detect                 ; an SCC in a slot: the music on it
+        ld a,RAMCODE_BANK               ; MSX-MUSIC (src/fm.asm, in that bank)
+        ld (ASCII16_PAGE2),a
+        call fm_detect
+        ld a,1
+        ld (ASCII16_PAGE2),a
 
         ld a,PLAYER_BANK                ; (start-up code and the HUD's tiles are
         ld (ASCII16_PAGE2),a            ; in Simon's bank)

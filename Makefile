@@ -50,7 +50,7 @@ $(PH_GEN)/.stamp: $(PH_TOOLS)
 
 $(CV_GEN)/.stamp: $(PH_GEN)/.stamp $(CV_TOOLS) $(NES_ROM) $(BUILD)/.sound-$(SOUND)
 	@mkdir -p $(CV_GEN)
-	rm -f $(CV_GEN)/snd_bank*.bin $(CV_GEN)/scc_bank*.bin
+	rm -f $(CV_GEN)/snd_bank*.bin $(CV_GEN)/scc_bank*.bin $(CV_GEN)/fm_bank*.bin
 	cp $(PH_GEN)/*.bin $(PH_GEN)/*.inc $(PH_GEN)/sound_banks.asm $(CV_GEN)/
 	$(PYTHON) tools/convert_stage.py $(NES_ROM) $(CV_GEN)
 	@if [ "$(SOUND)" = rom ]; then rm -f $(CV_GEN)/snd_bank*.bin; \
