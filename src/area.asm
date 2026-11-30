@@ -865,38 +865,51 @@ crushers_tick:
         pop bc
         push bc
         ld a,c
-        call crush_row                  ; spikes on Simon?
-        add a,CRUSH_FIRST_ROW+1
-        add a,a
-        add a,a
-        add a,a                         ; A = spikes' bottom y
-        sub 2
+        call crush_state_of             ; spikes on Simon? (NES 6:$8282) only
+        ld a,(hl)                       ; while they drop or wait at the bottom
+        add a,a                         ; (the steps under 16 frames: rising,
+        ld e,a                          ; they are harmless)
+        ld d,0
+        push ix
+        add ix,de
+        ld a,(ix+5)
+        ld c,(ix+4)                     ; C = spike row
+        pop ix
+        cp 16
+        jr nc,.next
+        ld a,c                          ; spike tile's top: (row + first) * 8;
+        add a,CRUSH_FIRST_ROW           ; his middle line (py + 16, crouched
+        add a,a                         ; + 20) within 16 px of the tile's
+        add a,a                         ; middle: py < its top + 4 (crouched:
+        add a,a                         ; its top)
         ld d,a
+        ld a,(crouching)
+        or a
+        jr nz,.crouched
+        inc d
+        inc d
+        inc d
+        inc d
+.crouched:
         ld a,(py+1)
         or a
         jr nz,.next                     ; above the playfield
         ld a,(py)
         cp d
         jr nc,.next                     ; below the spikes
-        ld l,(ix+0)                     ; crusher x+0..x+31 vs Simon px+3..px+12
-        ld h,(ix+1)
-        ld de,31
-        add hl,de
-        ld de,(px)
-        inc de
-        inc de
-        inc de
-        or a
-        sbc hl,de
-        jr c,.next
-        ld hl,(px)
-        ld de,12
-        add hl,de
+        ld hl,(px)                      ; across: his middle within 22 px of
+        ld de,20                        ; the crusher's x + 10: px - x in
+        add hl,de                       ; -20 .. +23
         ld e,(ix+0)
         ld d,(ix+1)
         or a
         sbc hl,de
-        jr c,.next
+        ld a,h
+        or a
+        jr nz,.next
+        ld a,l
+        cp 44
+        jr nc,.next
         ld a,(dying_t)
         or a
         jr nz,.next
