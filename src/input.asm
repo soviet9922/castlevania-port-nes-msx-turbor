@@ -9,25 +9,68 @@ read_input:
         ei                              ; reads share)
         ret
 .read:
-        xor a
-        call GTSTCK                     ; cursor keys
-        push af
-        ld a,1
-        call GTSTCK                     ; joystick 1
-        pop bc                          ; B = keyboard direction
-        or a
-        jr nz,.have
-        ld a,b
-.have:
+        in a,(0xAA)                     ; keyboard matrix rows (PPI port C:
+        and 0xF0                        ; keeps the LED and click bits)
+        ld c,a
+        or 8
+        out (0xAA),a
+        in a,(0xA9)                     ; row 8: R D U L . . . SPACE (0: down)
+        cpl
+        ld d,a
+        ld a,c
+        or 4
+        out (0xAA),a
+        in a,(0xA9)                     ; row 4: bit 2 = M
+        cpl
+        and 0x04
+        ld e,a
+        ld a,c
+        or 5
+        out (0xAA),a
+        in a,(0xA9)                     ; row 5: bit 5 = X
+        cpl
+        and 0x20
+        or e
+        ld e,a                          ; E: whip keys
+        ld a,15                         ; PSG R#15: joystick port 1 (its
+        out (0xA0),a                    ; trigger pins as inputs)
+        in a,(0xA2)
+        and 0xBF
+        or 0x03
+        out (0xA1),a
+        ld a,14
+        out (0xA0),a
+        in a,(0xA2)                     ; R#14: . . B A R L D U (0: down)
+        cpl
+        ld b,a
+        and 15                          ; the joystick's direction, else the
+        ld hl,joy_dirs                  ; cursor keys' (as GTSTCK)
+        jr nz,.dir
+        ld a,d
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld hl,key_dirs
+.dir:
+        add a,l
+        ld l,a
+        jr nc,.dir_hl
+        inc h
+.dir_hl:
+        ld a,(hl)
         ld (stick),a
 
-        ld a,TRIG_SPACE
-        call GTTRIG
-        push af
-        ld a,TRIG_JOY1_A
-        call GTTRIG
-        pop bc
-        or b                            ; A = 0xFF if either is held
+        ld a,b                          ; jump: SPACE or button A
+        and 0x10
+        ld c,a
+        ld a,d
+        and 0x01
+        or c
+        jr z,.jump_up
+        ld a,0xFF
+.jump_up:
         ld b,a
         ld a,(trig_prev)
         cpl
@@ -37,24 +80,10 @@ read_input:
         ld (trig_prev),a
 
         ; whip: joystick 1 button B, or the M / X keys
-        ld a,TRIG_JOY1_B
-        call GTTRIG
-        push af
-        ld a,4                          ; matrix row 4, bit 2 = M
-        call SNSMAT
-        cpl
-        and 0x04
-        ld b,a
-        pop af
-        or b
-        push af
-        ld a,5                          ; matrix row 5, bit 5 = X
-        call SNSMAT
+        in a,(0xA2)                     ; (R#14 still selected: interrupts off)
         cpl
         and 0x20
-        ld b,a
-        pop af
-        or b
+        or e
         jr z,.whip_up
         ld a,1
 .whip_up:
@@ -66,6 +95,11 @@ read_input:
         ld a,b
         ld (whip_prev),a
         ret
+
+; direction (0 none, 1 up, 2 up-right .. 8 up-left) from the bits held:
+; joystick U D L R (bits 0-3), cursor keys L U D R (bits 0-3)
+joy_dirs:       db 0,1,5,0,7,8,6,7,3,2,4,3,0,1,5,0
+key_dirs:       db 0,7,1,8,5,6,0,7,3,0,2,1,4,5,3,0
 
 ; A = stick direction -> A = -1 / 0 / +1 horizontal
 stick_to_dx:

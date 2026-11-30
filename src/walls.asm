@@ -249,6 +249,9 @@ wall_redraw:
         inc de
 .column:                                ; DE = tile column
         push de
+        ld a,(msx2)                     ; (an MSX2: nt_put finds the tables)
+        or a
+        jr nz,.draw
         ld hl,(cam_x)
         call hl_shr3                    ; first column shown
         ex de,hl
@@ -260,6 +263,7 @@ wall_redraw:
         ld a,l
         cp 32
         jr nc,.off
+.draw:
         pop de
         push de
         ld a,(tmp_w)                    ; (src/scroll2.asm: the ring's slot,

@@ -394,20 +394,14 @@ stream_cpu:
         add hl,de                       ; + slot * 2
         ld de,pc_cache
         add hl,de
-        ld a,(seq_kind)                 ; (patterns only: a sprite number's
-        cp 1                            ; colours are shared with the objects,
-        jr z,.clipped                   ; which write theirs when Simon has
-        ld a,(ix+2)                     ; fewer sprites: always written)
+        ld (pc_ptr),hl
+        ld a,(seq_kind)                 ; (a sprite number's colours are
+        cp 1                            ; shared with the objects: when they
+        jr z,.clipped                   ; write theirs, sprite_write forgets
+        ld a,(ix+2)                     ; Simon's, src/vdp.asm)
         inc a
         cp (hl)
         jr z,.colours
-.store:
-        ld a,(ix+2)
-        inc a
-        ld (hl),a
-        inc hl
-        ld a,(ix+3)
-        inc a
         ld (hl),a
         jr .write
 .clipped:
@@ -445,6 +439,17 @@ stream_cpu:
 .colours:
         pop bc
         push bc
+        ld hl,(pc_ptr)                  ; the same colours there already?
+        inc hl
+        ld a,(seq_kind)
+        cp 1
+        jr z,.cwrite                    ; (cut off at the gate: unknown)
+        ld a,(ix+3)
+        inc a
+        cp (hl)
+        jr z,.skip
+        ld (hl),a
+.cwrite:
         ld l,(ix+3)                     ; colours: player_sct + n*16
         ld h,0
         add hl,hl

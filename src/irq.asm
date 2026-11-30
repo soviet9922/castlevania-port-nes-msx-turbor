@@ -11,7 +11,9 @@
 ;
 ; The BIOS calls H.KEYI for every interrupt before it reads S#0, so the
 ; line interrupt flag (S#1 bit 0) must be cleared here and S#0 must be
-; selected again before returning.
+; selected again before returning. A VBLANK is handled in H.KEYI too: it
+; reads S#0 itself, so the BIOS then finds no VBLANK and skips its own
+; VBLANK work (H.TIMI stays as the way in on a BIOS that reads S#0 first).
 ; ---------------------------------------------------------------------------
 
 install_irq:
@@ -76,7 +78,12 @@ irq_line:
         ld a,0x80|15
         out (VDP_CTRL),a
         rr b                            ; FH -> carry
-        ret nc
+        jr c,.line
+        in a,(VDP_CTRL)                 ; not the line: S#0 (clears F), so the
+        rlca                            ; BIOS, which reads it next, skips its
+        ret nc                          ; VBLANK work (key scan: the game reads
+        jp irq_vblank                   ; the keys itself); ours here instead
+.line:
 
         ld a,(scroll_r27)
         out (VDP_CTRL),a

@@ -201,6 +201,8 @@ sprite_write:
 .col:
         push bc
         ld a,(hl)                       ; sprite: VRAM_SCT + sprite * 16
+        cp PLAYER_SPRITES               ; (one of Simon's: the CPU pose copy
+        call c,pc_forget                ; writes his colours there again)
         inc hl
         ld c,(hl)                       ; its column
         inc hl
@@ -242,6 +244,28 @@ sprite_write:
         xor a
         ld (sv_ncol),a
         jp vram_r14_zero
+
+; A = a sprite number of Simon's whose colours an object gets: stream_cpu's
+; cache of the hidden page forgets them (keeps A, HL; src/player_bank.asm)
+pc_forget:
+        push hl
+        push af
+        add a,a
+        ld l,a
+        ld a,(spr_back)
+        or a
+        ld a,l
+        jr z,.p0
+        add a,PLAYER_SPRITES*2
+.p0:
+        ld l,a
+        ld h,0
+        ld de,pc_cache+1
+        add hl,de
+        ld (hl),0
+        pop af
+        pop hl
+        ret
 
 ; VBLANK: show the page written last frame.
 flip_sprites:

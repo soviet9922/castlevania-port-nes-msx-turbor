@@ -177,25 +177,45 @@ spaces the R800's VDP writes itself. So:
 The same ROM runs on an MSX2: start-up reads the VDP's ID (S#1) and, for a
 V9938, scrolls without R#26/R#27 (`src/scroll2.asm`):
 
-- fine scroll with R#18 (display adjust; low nibble 0..7 moves the picture
-  0..7 px left), set at the HUD split by the line interrupt and put back for
-  the HUD by the VBLANK interrupt;
+- fine scroll with R#18 (display adjust: low nibble 8..15 moves the picture
+  8..1 px right, 0..7 moves it 0..7 px left: 16 px), set at the HUD split
+  by the line interrupt and put back for the HUD by the VBLANK interrupt;
 - coarse scroll with two playfield name tables (0x5400, 0x5800) chosen by
-  R#2 at the same split (the HUD keeps 0x1800). The hidden one is written a
-  few columns a frame for the next 8 px step; the camera waits at the step
-  until it is ready, and nothing is written to the table on the screen;
-- sprites are placed from the camera rounded down to 8 (`spr_cam`), as R#18
-  moves them too; Simon's poses are copied by the CPU (no VDP commands in
-  screen 4 on a V9938), skipping the sprites a page already has;
+  R#2 at the same split (the HUD keeps 0x1800). A table whose first world
+  column is B shows camera x 8B-8 .. 8B+7, so a table lasts 16 px. The
+  hidden one is written with the table two columns further the camera's
+  way, a few half rows (16 tiles) a frame: the half rows follow each other
+  in the VRAM, so a frame sets the VRAM address once. The number a frame is
+  what is left over the frames left before the camera gets there, so the
+  work is spread evenly. The table the camera just left stays ready until
+  the camera is 2 px into the new one (a turn back costs nothing). The
+  camera waits at the edge if the next table is not ready (at 1 px a frame
+  it always is). Nothing is written to the table on the screen except
+  single tiles through `nt_put`;
+- the rows come straight from the map; when the hidden table is ready,
+  `nt_patch` gives it the tiles the map does not have (broken walls,
+  destroyed tile candles: `prepare_column`'s patches, only for those
+  columns) and has the crushers drawn again;
+- sprites are placed from 8 x the shown table's first column (`spr_cam`),
+  as R#18 moves them too; Simon's poses are copied by the CPU (no VDP
+  commands in screen 4 on a V9938), skipping the patterns and colours a
+  page already has (an object that takes one of his sprite numbers' colours
+  makes the cache forget them);
 - every tile the game changes in the playfield (broken walls, tile candles,
   doors, crushers, Medusa's statue) goes through `nt_put` (world column,
   row): the ring's slot on an MSX2+, the shown and the hidden table on an
   MSX2.
 
-The right edge shows up to 7 px of border (the MSX2+ hides 8 px on the
+The picture's edge shows up to 8 px of border (the MSX2+ hides 8 px on the
 left instead). The debug menu's VIDEO MODE: MSX2 runs this on an MSX2+ /
-turbo R for testing. On a 3.58 MHz Z80 the MSX2 way costs about 4 ms more a
-frame while scrolling.
+turbo R for testing. On a 3.58 MHz Z80 the MSX2 way costs about 3 ms more
+a frame while scrolling (C-BIOS MSX2, walking: about 52 frames a second;
+the MSX2+ keeps 60).
+
+Both machines: the keys and joystick are read from the PPI and the PSG
+directly (`src/input.asm`), and the VBLANK is handled in H.KEYI, which
+reads S#0 itself, so the BIOS skips its own VBLANK work (its key scan):
+about 1 ms a frame less.
 
 ### Objects
 
