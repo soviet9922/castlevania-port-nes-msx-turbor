@@ -281,6 +281,25 @@ stairs_update:
         jp p,.move
         ld a,-1
 .move:
+        or a                            ; down, with no section below: not
+        jp p,.going                     ; past the playfield's bottom (the
+        ld b,a                          ; staircases a stage starts on lead
+        ld a,(area_hdr+AH_BELOW)        ; down into the stage before: the NES
+        inc a                           ; doesn't go there either)
+        ld a,b
+        jr nz,.going
+        ld hl,(py)
+        bit 7,h
+        jr nz,.down_ok                  ; (above the top: just come down from
+        ld a,h                          ; the section above)
+        or a
+        jp nz,player_animate
+        ld a,l
+        cp SECTION_DOWN_Y
+        jp nc,player_animate
+.down_ok:
+        ld a,b
+.going:
         ld (stair_going),a
 .go_on:
         ld a,(stair_going)

@@ -480,10 +480,17 @@ step_x_frac:
         ld (ix+2),h
         ret
 
-; vy (+10, 1/16 px) += gravity A; y += vy/16 (fraction in +11). Carry if it
-; fell out of the playfield
+; vy (+10, 1/16 px) += gravity A, at most AXE_VMAX (7 px a frame: past
+; +127 the signed byte would wrap and send it flying back up, as the bones
+; did after a long fall); y += vy/16 (fraction in +11). Carry if it fell out
+; of the playfield
 fall_step:
         add a,(ix+10)
+        jp m,.vy                        ; (going up)
+        cp AXE_VMAX+1
+        jr c,.vy
+        ld a,AXE_VMAX
+.vy:
         ld (ix+10),a
         ld c,a
         ld a,(ix+11)
