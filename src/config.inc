@@ -193,7 +193,6 @@ ENEMY_ZOMBIE    equ 0x01                ; spawner types (NES enemy records)
 ENEMY_BAT       equ 0x02
 ENEMY_EAGLE     equ 0x12                ; block 4: an eagle carrying a fleaman
 BAT_EVERY       equ 384                 ; frames from a bat to the next (NES $C0 ticks)
-CROUCH_TOP      equ 20
 BOSS_HP         equ 64                  ; the boss's health (the NES's $01A9)
 BOSS_FREEZE     equ 8                   ; frames a hit stops the bat boss
                                         ; (NES video: fireballs only from afar)                  ; box top of the spots it flies back to

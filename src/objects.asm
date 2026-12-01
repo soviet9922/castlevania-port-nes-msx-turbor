@@ -68,7 +68,7 @@ KIND_BRAZIER    equ 0
 KIND_CANDLE     equ 1
 KIND_PANTHER    equ 2                   ; 32x16 box
 KIND_BAT        equ 3                   ; 16x16 box
-KIND_FIREBALL   equ 4                   ; 8x8 box at +4,+4
+KIND_FIREBALL   equ 4                   ; 4x4 box at +6,+6 (NES half size 2)
 KIND_BOSS       equ 5                   ; 48x32 sprite, 32x24 box at +8
 KIND_KNIGHT     equ 6                   ; candle list only: a spear knight
 KIND_HBAT       equ 7                   ; candle list only: a hanging bat
@@ -2557,47 +2557,45 @@ fireball_update:
         ld a,SCORE_SNAKE                ; whipped: 100 points (NES $E0A2)
         ld c,2
         jp enemy_killed
-.touch:                                 ; ball x+4..x+11 vs Simon px+3..px+12
-        ld a,(invuln_t)
-        or a
-        ret nz
+.touch:                                 ; NES $E6C6 with the fireball's half
+        ld a,(invuln_t)                 ; size, 2x2 ($E476: objects $23, $26):
+        or a                            ; middles within 5 across, 13 up or
+        ret nz                          ; down (11 when Simon ducks)
         ld a,(hurt_state)
         or a
         ret nz
-        ld hl,(px)
-        ld de,3-11
-        add hl,de                       ; Simon left - ball right
+        ld hl,(px)                      ; ball middle x+8, Simon's px+8
         ld e,(ix+1)
         ld d,(ix+2)
         or a
         sbc hl,de
-        bit 7,h
-        ret z                           ; Simon is right of it
-        ld e,(ix+1)
-        ld d,(ix+2)
-        ld hl,(px)
-        ld bc,12-4
-        add hl,bc
+        ld de,5
+        add hl,de
+        ld a,h
         or a
-        sbc hl,de                       ; Simon right - ball left
-        ret c
+        ret nz
+        ld a,l
+        cp 11
+        ret nc
         ld a,(py+1)
         or a
         ret nz
-        ld a,(ix+3)                     ; ball y+4..y+11 vs Simon py..py+31
-        add a,11
-        ld hl,py
+        ld a,(ix+3)                     ; ball middle y+8, Simon's py+16:
+        ld hl,py                        ; dy + 13
         sub (hl)
-        ret c
-        cp 32+7
-        ret nc
-        ld c,a                          ; crouching: his head is down at py+20,
-        ld a,(crouching)                ; so a fireball at standing height
-        or a                            ; passes over him
+        add a,5
+        ld c,a
+        ld a,(crouching)
+        or a
         ld a,c
-        jr z,.hit
-        cp CROUCH_TOP
-        ret c
+        jr z,.stand
+        sub 2                           ; ducking: dy + 11
+        cp 23
+        ret nc
+        jr .hit
+.stand:
+        cp 27
+        ret nc
 .hit:
         ld b,(ix+5)
         jp simon_hurt                   ; it flies on (NES)
@@ -4022,14 +4020,15 @@ whip_hits_object:
 .not_bat:
         cp KIND_FIREBALL
         jr nz,.not_fireball
-        ld de,7
-        ld bc,7*256 + 4
-        ld l,(ix+1)                     ; box starts 4 px in
+        ld de,3                         ; 4x4 around its middle (NES $E476:
+        ld bc,3*256 + 6                 ; half size 2)
+        ld l,(ix+1)                     ; box starts 6 px in
         ld h,(ix+2)
-        inc hl
-        inc hl
-        inc hl
-        inc hl
+        ld a,l
+        add a,6
+        ld l,a
+        jp nc,.box_x
+        inc h
         jp .box_x
 .not_fireball:
         cp KIND_BOSS
