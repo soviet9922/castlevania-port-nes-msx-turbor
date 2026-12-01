@@ -376,8 +376,12 @@ simon_hurt:
         ld a,(stair_frz)
         or a
         ret nz
-        ld a,(area_hdr+AH_STAGE)        ; NES $E74A: 8 in stages 1-6,
-        cp 7                            ; 12 in 7-11, 16 from 12 (BCD)
+        ld a,(quest)                    ; NES $E74A: the second quest 16,
+        or a                            ; else 8 in stages 1-6, 12 in 7-11,
+        ld c,DAMAGE_LAST                ; 16 from 12 (BCD)
+        jr nz,.dmg
+        ld a,(area_hdr+AH_STAGE)
+        cp 7
         ld c,ZOMBIE_DAMAGE
         jr c,.dmg
         cp 0x12
