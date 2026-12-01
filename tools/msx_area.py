@@ -32,20 +32,32 @@ def _dist(a, b):
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
+# An area can ask for its reduced rows to keep one colour (KEEP: never
+# dropped from a row that has it) and to give up black outlines first in
+# those rows (SOFT: their pixels count a quarter there). Stage 9's statues
+# had rows of black, sky and green kept as black and sky (green turned black)
+# or kept without the sky.
+KEEP = None
+SOFT = ()
+
+
 def _reduce_row(row, palette):
     cols = sorted(set(row))
     if len(cols) <= 2:
         return row, False
     best = None
+    soft = SOFT if KEEP in cols else ()   # only rows against the sky
     for i in range(len(cols)):
         for j in range(i + 1, len(cols)):
             a, b = cols[i], cols[j]
+            if KEEP in cols and KEEP not in (a, b):
+                continue
             err = 0
             out = []
             for p in row:
                 da, db = _dist(palette[p], palette[a]), _dist(palette[p], palette[b])
                 out.append(a if da <= db else b)
-                err += min(da, db)
+                err += min(da, db) * (0.25 if p in soft else 1)
             if best is None or err < best[0]:
                 best = (err, out)
     return best[1], True

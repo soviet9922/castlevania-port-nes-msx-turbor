@@ -247,6 +247,7 @@ AREAS = [
         "block": 3,
         "map": (0x9036, 0x9156),        # stage 9 (1536 px): the bridge and the
         "stage": 9, "section": 0,       # tower room of the boss
+        "tidy_rows": 0x01,              # its statues' sky (msx_area.KEEP, SOFT)
         "start_x": 40,                  # NES $CA0C: x 48 (centre), y 112
         "start_y": 112 - 64,
         "exit_x": None,
@@ -733,7 +734,10 @@ def convert_area(rom, area, index, out_root, nes_rgb, simon_slots, carried=(), p
         f.write(data)
 
     write_crushers(out_dir, crushers)
+    if "tidy_rows" in area:             # NES colour to keep (msx_area.KEEP)
+        msx_area.KEEP, msx_area.SOFT = nes_to_slot[area["tidy_rows"]], {1}
     params = msx_area.write_area(out_dir, pixels, msx_pal, solid, sx, sy, area["name"], extra)
+    msx_area.KEEP, msx_area.SOFT = None, ()
     params["backdrop"] = params["extra_tiles"][bd_extra:bd_extra + 3]
     # count, then per candle (candles.bin's order): its left tile column (2;
     # 0xFFFF: a sprite candle), top tile row, and per cell (top left, top
