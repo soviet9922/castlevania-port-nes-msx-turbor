@@ -97,13 +97,9 @@ main_loop:
         ; routines protect their address writes) ---
         ld a,(col_pending)              ; a new map column this frame: the HUD
         push af                         ; waits a frame (both at once can
-        call candle_vram                ; overrun the vertical blank). The
-        call upload_column              ; candles first: a candle queued
-        call door_vram                  ; before the camera crossed a column
-                                        ; can be off the screen now, its
-                                        ; ring slot the new column's, which
-                                        ; then overwrites it (else its flame
-                                        ; showed 256 px further on)
+        call upload_column              ; overrun the vertical blank)
+        call door_vram
+        call candle_vram
         call medusa_vram
         call sprite_vram                ; (the hidden sprite page, then show it)
         pop af
