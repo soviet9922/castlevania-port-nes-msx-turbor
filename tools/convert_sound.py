@@ -356,6 +356,38 @@ def fm_frames(frames):
     return out
 
 
+# Simon's hurt sound: the NES game's only sample (DPCM), started by its code
+# when he is hit ($FE9D, from $E740), not by the sound driver: address
+# $FF40, 177 bytes, rate 15 (33144 Hz). For the turbo R's PCM (src/
+# pcm.asm): decoded, its mean level at the middle, twice as loud, and
+# averaged down to the PCM counter's 15734 Hz, 8 bits unsigned.
+HURT_SAMPLE, HURT_BYTES = 0xFF40, 177
+DPCM_RATE, PCM_RATE = 33143.9, 3579545 / 227.5
+
+
+def pcm_hurt(rom):
+    lvl, levels = 64, []
+    for i in range(HURT_BYTES):
+        b = rom.fixed(HURT_SAMPLE + i)
+        for k in range(8):
+            if (b >> k) & 1:
+                if lvl <= 125:
+                    lvl += 2
+            elif lvl >= 2:
+                lvl -= 2
+            levels.append(lvl)
+    mean = sum(levels) / len(levels)
+    step = DPCM_RATE / PCM_RATE
+    out = bytearray()
+    n = 0
+    while (n + 1) * step <= len(levels):
+        a, b = int(n * step), int((n + 1) * step)
+        v = sum(levels[a:b]) / max(1, b - a)
+        out.append(max(0, min(255, round((v - mean) * 2 + 128))))
+        n += 1
+    return bytes(out)
+
+
 def convert(rom_path, out_dir):
     rom = CastlevaniaROM(rom_path)
     os.makedirs(out_dir, exist_ok=True)
@@ -372,7 +404,7 @@ def convert(rom_path, out_dir):
             fm.append((name, data, loop_off if loop is not None else None))
     print(f"SCC music: {sum(len(d) for _, d, _ in scc)} bytes, "
           f"FM music: {sum(len(d) for _, d, _ in fm)} bytes")
-    return sound_out.write(out_dir, sounds, scc, fm)
+    return sound_out.write(out_dir, sounds, scc, fm, pcm_hurt(rom))
 
 
 if __name__ == "__main__":

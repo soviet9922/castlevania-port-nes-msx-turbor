@@ -619,6 +619,18 @@ patches the RAM code: `vpace` goes on into `vpace_more` (six more
 and the FM waits double. Not on a turbo R (the S1990 spaces the R800's VDP
 writes; `fm_detect` sets the R800's FM waits). Debug menu: CPU TURBO.
 
+### Turbo R PCM
+
+The NES game has one sample (DPCM): Simon's hurt sound, started by its code
+on a hit ($FE9D), not by its sound driver. `tools/convert_sound.py` decodes
+it from your ROM (177 bytes at 33144 Hz), centres it, doubles it and
+averages it down to 15734 Hz, 8 bits (`pcm_hurt.bin`, `PCM_HURT_LEN`). On a
+turbo R (`MSXVER` 3) `hurt_sound` (RAM code) maps the RAM code's bank and
+`pcm_play` (`src/pcm.asm`) writes a byte to the D/A (port 0xA4) each time the
+PCM's own 15.7 kHz counter (0xA4 read) moves on: the same speed on the R800
+and the Z80, about 43 ms, interrupts on. Other machines keep the PSG's
+effect.
+
 ### MSX-MUSIC (FM)
 
 The music is converted a third time for the YM2413 (built into the turbo R

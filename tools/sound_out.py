@@ -109,11 +109,13 @@ def chip_table(out_dir, table, chip_sounds, prefix, first, max_banks):
     return inc
 
 
-def write(out_dir, sounds, scc_sounds=(), fm_sounds=()):
+def write(out_dir, sounds, scc_sounds=(), fm_sounds=(), pcm=b""):
     """sounds: list of (name, data bytes, loop offset or None, channel mask).
     scc_sounds, fm_sounds: (name, data bytes, loop offset or None) of the
     music played on an SCC or MSX-MUSIC (src/sound.asm): their own banks
-    from SCC_FIRST_BANK, FM_FIRST_BANK, and scc_table, fm_table."""
+    from SCC_FIRST_BANK, FM_FIRST_BANK, and scc_table, fm_table. pcm:
+    Simon's hurt sound for the turbo R's PCM (pcm_hurt.bin, PCM_HURT_LEN;
+    none: 0, the PSG's effect then)."""
     blob = bytearray()
     table = []
     for name, data, loop, mask in sounds:
@@ -129,7 +131,10 @@ def write(out_dir, sounds, scc_sounds=(), fm_sounds=()):
         return FIRST_BANK + off // BANK_SIZE, 0x8000 + off % BANK_SIZE
 
     inc = ["; generated sound table - do not edit",
-           f"SOUND_COUNT equ {len(table)}"]
+           f"SOUND_COUNT equ {len(table)}",
+           f"PCM_HURT_LEN equ {len(pcm)}"]
+    with open(os.path.join(out_dir, "pcm_hurt.bin"), "wb") as f:
+        f.write(pcm)
     numbers = {name: i for i, (name, *_rest) in enumerate(table)}
     for n in NAMES:
         inc.append(f"SND_{n:<10} equ {numbers.get(n, 0xFF)}")

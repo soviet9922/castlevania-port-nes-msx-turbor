@@ -7,24 +7,32 @@ screen_call:
         ld (ASCII16_PAGE2),a
         jp (hl)
 
-; Stage 18's clear: the ending, then the second quest (the NES's: from stage
-; 1 again with the score and lives kept)
+; Stage 18's clear: the ending, then the second quest (src/screens.asm)
 game_ending:
-        xor a
-        ld (clear_phase),a
-        ld hl,ending_screen
-        call screen_call
-        ld a,1
-        ld (quest),a
-        ld a,BOSS_HP
-        ld (boss_hp),a
-        di
-        call hud_draw
-        ei
-        call restart_section_vars
-        ld hl,TIME_START
-        ld (time_bcd),hl
-        ld a,INTRO_WALK
-        ld (intro_t),a
-        xor a
-        jp load_area
+        ld hl,ending_quest
+        jp screen_call
+
+; Simon is hit: on a turbo R his NES sample on the PCM (src/pcm.asm, in
+; the RAM code's bank; the stage's bank comes back), else the PSG's effect.
+; Keeps BC.
+hurt_sound:
+        IF PCM_HURT_LEN
+        ld a,(MSXVER)
+        cp 3
+        jr c,.psg
+        push bc
+        ld a,(page2_bank)
+        push af
+        ld a,RAMCODE_BANK
+        ld (page2_bank),a
+        ld (ASCII16_PAGE2),a
+        call pcm_play
+        pop af
+        ld (page2_bank),a
+        ld (ASCII16_PAGE2),a
+        pop bc
+        ret
+.psg:
+        ENDIF
+        ld a,SND_HURT
+        jp sfx_play

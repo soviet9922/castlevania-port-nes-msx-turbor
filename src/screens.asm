@@ -82,6 +82,28 @@ ending_screen:
         out (VDP_DATA),a
         jp vpace
 
+; Stage 18's clear (game_ending, src/screens_ram.asm): the ending screen,
+; then the second quest (the NES's: from stage 1 again with the score and
+; lives kept). load_area maps another bank: it is the last thing done here
+ending_quest:
+        xor a
+        ld (clear_phase),a
+        call ending_screen
+        ld a,1
+        ld (quest),a
+        ld a,BOSS_HP
+        ld (boss_hp),a
+        di
+        call hud_draw
+        ei
+        call restart_section_vars
+        ld hl,TIME_START
+        ld (time_bcd),hl
+        ld a,INTRO_WALK
+        ld (intro_t),a
+        xor a
+        jp load_area
+
 ; the screen's set-up: one name table and scroll all screen long, no
 ; sprites, its palette, the font in all three bands, the screen cleared
 scr_open:

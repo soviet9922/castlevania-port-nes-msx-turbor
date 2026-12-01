@@ -397,8 +397,7 @@ simon_hurt:
         ld (hp),a
         ld a,1
         ld (hud_dirty),a
-        ld a,SND_HURT
-        call sfx_play
+        call hurt_sound                 ; (the turbo R: the PCM; src/pcm.asm)
         ld a,(stair_state)
         cp 2
         jr nz,.not_stairs
