@@ -33,6 +33,11 @@ PALETTE = None          # the area's MSX palette (slot -> RGB) while its object
                         # sprites are built (tools/convert_stage.py), else None
 MAX_SPRITES = 16        # hardware sprites per frame (Death 40x48: 14; the engine
                         # draws objects until its 32 slots are used)
+WHOLE_CELL = ()         # frame name prefixes: a cell that must make do with one
+                        # sprite gets one colour for the whole cell (its main
+                        # colour other than black; black left out), not one a
+                        # line: no stripes (Dracula's second form: up to 28
+                        # sprites wanted, 16 there)
 
 
 def _dist(a, b):
@@ -161,6 +166,15 @@ class SpriteBank:
         for cell in sorted((c for c in plain_cells if c[4]), key=lambda c: len(c[4])):
             if extra <= 0:
                 break
+            if max_sprites is None and name.startswith(WHOLE_CELL) and WHOLE_CELL:
+                inside = cell[6]        # one colour all cell long
+                lit = [v for v in inside.values() if v != BLACK]
+                col = max(set(lit), key=lambda v: (lit.count(v), -v)) if lit else BLACK
+                keep = {k for k, v in inside.items() if v != BLACK} if lit else set(inside)
+                cell[2], cell[4] = keep, set()
+                cell[3] = [col if any(y == ly for _, y in keep) else 0 for ly in range(16)]
+                extra -= 1
+                continue
             if max_sprites is None:     # (a big frame over the hardware limit:
                 oy, ox, first, c1, second, c2, _inside = cell   # black may fill it)
                 for ly in range(16):

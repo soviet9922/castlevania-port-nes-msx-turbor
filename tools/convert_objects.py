@@ -901,6 +901,8 @@ def object_sprites(rom, slot_for_nes, need, carried_items):
 
 
 def _object_sprites(rom, slot_for_nes, need, subs, alias):
+    import msx_sprites
+    msx_sprites.WHOLE_CELL = ("mon_",)  # (Dracula's second form: no stripes)
     chr_ram = rom.chr_ram()
     pals = [[rom.fixed(SPRITE_PALETTES + p * 4 + v) for v in range(4)] for p in range(4)]
     main = SpriteBank()
