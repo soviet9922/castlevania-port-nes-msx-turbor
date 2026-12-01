@@ -686,51 +686,58 @@ section_link:
         call load_area
         xor a
         ld (keep_player),a
-        ; find the staircase that continues here: the one whose x range has Simon
+        ; find the staircase that continues here: the one going his way whose
+        ; line goes through Simon (px - foot x = dir * (foot y - py), give or take 4
+        ; px: the sections' halves meet within 2), not just any staircase
+        ; over his x (stage 7's upper section has one rising the other way
+        ; there: he climbed an invisible staircase beside it)
         ld hl,(area_hdr+AH_STAIRS)
         ld a,(hl)
         inc hl
         or a
         jr z,.lost
         ld b,a
-.find:
         push hl
         pop ix
+.find:
+        ld a,(stair_dir)                ; (the same way up)
+        cp (ix+ST_DIR)
+        jr nz,.next
+        ld hl,(px)
         ld e,(ix+ST_FOOTX)
         ld d,(ix+ST_FOOTX+1)
-        ld l,(ix+ST_TOPX)
-        ld h,(ix+ST_TOPX+1)
-        ex de,hl                        ; HL = foot x, DE = top x
+        or a
+        sbc hl,de                       ; HL = px - foot x
+        ld a,h                          ; (within 256 px of the foot)
+        inc a
+        cp 2
+        jr nc,.next
+        bit 7,(ix+ST_DIR)
+        jr z,.right
+        ex de,hl                        ; rising to the left: foot x - px
+        ld hl,0
         or a
         sbc hl,de
-        jr c,.ordered
-        add hl,de                       ; foot x > top x: swap
-        ex de,hl
-        jr .range
-.ordered:
-        add hl,de                       ; HL = smaller x, DE = larger x
-.range:
-        push de
-        ld de,(px)
-        ex de,hl                        ; HL = px, DE = smaller x
+.right:
+        ld e,(ix+ST_FOOTY)
+        ld d,0
         or a
         sbc hl,de
-        pop de
-        jr c,.next                      ; px < smaller x
-        ld hl,(px)
-        ex de,hl
+        ld de,(py)
+        add hl,de                       ; 0 on the line
+        ld de,4
+        add hl,de
+        ld a,h
         or a
-        sbc hl,de
-        jr c,.next                      ; larger x < px
+        jr nz,.next
+        ld a,l
+        cp 9
+        jr nc,.next
         ld (stair_ptr),ix
-        ld a,(ix+ST_DIR)
-        ld (stair_dir),a
         ret
 .next:
         ld de,ST_SIZE
         add ix,de
-        push ix
-        pop hl
         djnz .find
 .lost:
         xor a                           ; no staircase here (bad data): drop him

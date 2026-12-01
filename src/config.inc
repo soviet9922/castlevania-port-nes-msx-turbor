@@ -105,7 +105,8 @@ DOOR_HALF_SHUT  equ 8                   ; frames half open again after Simon
 ; SECTION_DY and the new area is drawn around Simon.
 SECTION_DY      equ 158
 SECTION_DOWN_Y  equ 144                 ; going down: switch when py >= this
-SECTION_UP_Y    equ -15                 ; going up: switch when py <= this
+SECTION_UP_Y    equ -17                 ; going up: switch when py <= this (stage 17 has
+                                        ; a staircase top at -16, in the playfield)
 
 ; Stair records (tools/convert_stage.py): foot x, foot y, top x, top y, dir
 ST_FOOTX        equ 0

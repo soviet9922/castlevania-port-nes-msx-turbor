@@ -445,7 +445,7 @@ AREAS = [
 # section 0). Must match SECTION_DY in src/config.inc.
 SECTION_DY = 158
 LINK_LEN = 64                   # least length of the off-screen part of such a staircase
-SECTION_DOWN_Y, SECTION_UP_Y = 144, -15     # must match src/config.inc
+SECTION_DOWN_Y, SECTION_UP_Y = 144, -17     # must match src/config.inc
 
 
 # Stairs (bank 6, $9CBD): word at $FBF3 + 2*stage -> list of 2-byte endpoints,
@@ -486,6 +486,19 @@ def stairs(rom, stage, section):
             continue
         out.append(pair)
         i += 2
+    # An end on a staircase's line between its ends is a landing (stage 17:
+    # a staircase's top at a platform, a short flight going on above it):
+    # two staircases, meeting there (else it became a staircase to another
+    # section, running on into the floor).
+    for end in list(left):
+        t, x, y = end
+        ex, ey = x + 2 - 8, y - 64
+        for k, (fx, fy, tx, ty, d) in enumerate(out):
+            if ty < ey < fy and abs(fx + d * (fy - ey) - ex) <= 6:
+                mx = fx + d * (fy - ey)
+                out[k:k + 1] = [(fx, fy, mx, ey, d), (mx, ey, tx, ty, d)]
+                left.remove(end)
+                break
     while left:
         a = left.pop(0)
         best = None
