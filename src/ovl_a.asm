@@ -2214,33 +2214,6 @@ mummy_spawn:
         ld (boss_hp),a
         ld a,1
         ld (hud_dirty),a
-        ld a,(swap_boss)                ; the first one out: from now on the
-        or a                            ; swap window holds their patterns
-        ret nz                          ; (asleep they showed the zombies')
-        push ix                         ; the bridge's enemies go
-        ld ix,obj_table
-        ld de,OBJ_SIZE
-        ld b,OBJ_MAX
-.clear:
-        ld a,(ix+0)
-        cp OBJ_FIREBALL
-        jr z,.gone
-        cp OBJ_MHEAD
-        jr z,.gone
-        cp OBJ_ZOMBIE
-        jr z,.gone
-        cp OBJ_FLEA
-        jr c,.keep
-        cp OBJ_MUMMY
-        jr nc,.keep
-.gone:
-        ld (ix+0),OBJ_NONE
-.keep:
-        add ix,de
-        djnz .clear
-        ld a,1                          ; their patterns: the mummies' now
-        call load_swap_patterns
-        pop ix
         ret
 
 mummy_walks:    db 123, 65, 180, 32
@@ -2266,7 +2239,7 @@ mummy_update:
         call obj_ext_of
         pop af
         ld (hl),a
-        ld a,(cam_lock)                 ; the first to wake sets the scene
+        ld a,(swap_boss)                ; the first to wake sets the scene
         or a
         jp nz,.frame
         ld a,SND_BOSS
@@ -2275,6 +2248,30 @@ mummy_update:
         ld (cam_min),hl
         ld a,1
         ld (cam_lock),a
+        push ix                         ; the bridge's enemies go
+        ld ix,obj_table
+        ld de,OBJ_SIZE
+        ld b,OBJ_MAX
+.clear:
+        ld a,(ix+0)
+        cp OBJ_FIREBALL
+        jr z,.gone
+        cp OBJ_MHEAD
+        jr z,.gone
+        cp OBJ_ZOMBIE
+        jr z,.gone
+        cp OBJ_FLEA
+        jr c,.keep
+        cp OBJ_MUMMY
+        jr nc,.keep
+.gone:
+        ld (ix+0),OBJ_NONE
+.keep:
+        add ix,de
+        djnz .clear
+        ld a,1                          ; their patterns: the mummies' now
+        call load_swap_patterns
+        pop ix
         jp .frame
 .awake:
         ld a,(freeze_t)
@@ -2386,6 +2383,11 @@ mummy_update:
         ld (ix+2),h
 .frame:
         call mummy_frame
+        ld a,(swap_boss)                ; asleep, its patterns not loaded yet
+        or a                            ; (the swap window holds the bridge's
+        jr nz,.drawn                    ; enemies' until one wakes): not drawn
+        ld (ix+6),OBJF_DEATH            ; (a frame stage 9 has no sprites for)
+.drawn:
         ld a,(ix+9)                     ; asleep or getting up: no harm, no hits
         cp 2
         ret c
