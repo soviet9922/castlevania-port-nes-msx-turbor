@@ -577,9 +577,10 @@ nt_put:
         ld hl,(nt_hbase)
         ex de,hl
         or a
-        sbc hl,de                       ; column - hidden table's first
-        ld a,h
-        or a
+        sbc hl,de                       ; column - hidden table's first:
+        ld a,l                          ; 0-31 (32 and up wrapped into the
+        and 0xE0                        ; next row)
+        or h
         jr nz,.done
         ld a,b                          ; its half row: row * 2 + (L >= 16)
         add a,a

@@ -1,7 +1,9 @@
 ; Wall candles in the background, the part run from RAM (see src/ctiles.asm)
 
 ; HL = a candle's record, A = 0 wall, 1 flame 1, 2 flame 2: its four tiles
-; into the queue when both its columns are on the screen
+; into the queue when both its columns are on the screen (the first one
+; excepted: its ring slot can hold the column coming in at the right, and
+; the candle then showed 256 px further on)
 ctile_show:
         ld (ct_var),a
         ld e,(hl)
@@ -22,9 +24,10 @@ ctile_show:
         ld a,h
         or a
         ret nz
-        ld a,l
-        cp 31
-        ret nc
+        ld a,l                          ; columns 1-30 of the screen: when it
+        dec a                           ; is scrolled part of a tile, 33 show
+        cp 30                           ; (the first masked) and the ring has
+        ret nc                          ; 32 slots
         add hl,de                       ; DE = the candle's left column again
         ex de,hl
         ld b,0
