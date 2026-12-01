@@ -5,7 +5,8 @@
 ; while they are up; the game's set-up comes back with the next area load.
 ; ---------------------------------------------------------------------------
 
-SCR_BIG         equ 0x80                ; band 0 tiles for the big letters (4 each)
+SCR_BIG         equ 0x80                ; tiles for the big letters (4 each)
+SCR_MOON        equ 0xC0                ; band 0 tiles: the moon (36), a star
 SCR_BLINK       equ 32                  ; frames the key prompt is shown / hidden
 
 ; Before a new game: the title, until a key
@@ -16,16 +17,19 @@ title_screen:
         ret nz
         ENDIF
         call scr_open
-        ld hl,scr_name                  ; the name, big, rows 5-6
-        ld de,VRAM_PNT+5*32+5
+        call scr_moon                   ; the moon, top right, and stars
+        ld a,0x08                       ; the name, big, rows 9-10 (band 1)
+        ld (scr_band),a
+        ld hl,scr_name
+        ld de,VRAM_PNT+9*32+5
         call scr_big
         ld hl,scr_msx
-        ld de,VRAM_PNT+9*32+8
+        ld de,VRAM_PNT+13*32+5
         call scr_print
         ld hl,scr_credit
-        ld de,VRAM_PNT+20*32+6
+        ld de,VRAM_PNT+21*32+6
         call scr_print
-        ld de,VRAM_PNT+15*32+9
+        ld de,VRAM_PNT+17*32+9
         ld bc,0                         ; (no wait before the key)
         call scr_key
         ld a,INTRO_WALK                 ; stage 1: Simon walks in
@@ -37,6 +41,8 @@ ending_screen:
         call scr_open
         ld a,SND_ENDING
         call music_restart
+        xor a                           ; (the name: band 0)
+        ld (scr_band),a
         ld hl,scr_name
         ld de,VRAM_PNT+3*32+5
         call scr_big
@@ -255,12 +261,15 @@ scr_big:
         ld de,scr_glyph
         ld bc,8
         ldir
-        ld a,(scr_tile)                 ; patterns: VRAM_PGT + tile * 8
-        ld l,a
+        ld a,(scr_tile)                 ; patterns: VRAM_PGT + the band's
+        ld l,a                          ; 2 KB + tile * 8
         ld h,0
         add hl,hl
         add hl,hl
         add hl,hl
+        ld a,(scr_band)
+        add a,h
+        ld h,a
         push hl
         call vram_set_write
         ld c,0                          ; tile 0: rows 0-3, left nibbles
@@ -338,6 +347,66 @@ scr_big:
         djnz .q_row
         ret
 
+; the title's crescent moon (src/moon.inc) at rows 1-6, columns 24-29, and
+; stars
+scr_moon:
+        ld hl,moon_pgt
+        ld de,VRAM_PGT+SCR_MOON*8
+        ld bc,36*8
+        call vram_copy
+        ld hl,moon_ct
+        ld de,VRAM_CT+SCR_MOON*8
+        ld bc,36*8
+        call vram_copy
+        ld hl,scr_star_pgt              ; the star: the tile after them
+        ld de,VRAM_PGT+(SCR_MOON+36)*8
+        ld bc,8
+        call vram_copy
+        ld hl,scr_star_ct
+        ld de,VRAM_CT+(SCR_MOON+36)*8
+        ld bc,8
+        call vram_copy
+        ld hl,VRAM_PNT+1*32+24
+        ld c,SCR_MOON
+        ld b,6
+.row:
+        push bc
+        push hl
+        call vram_set_write
+        ld b,6
+.tile:
+        ld a,c
+        out (VDP_DATA),a
+        call vpace
+        inc c
+        djnz .tile
+        pop hl
+        ld de,32
+        add hl,de
+        pop bc
+        ld a,c
+        add a,6
+        ld c,a
+        djnz .row
+        ld hl,scr_stars                 ; the stars: name table offsets
+.star:
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld a,d
+        or e
+        ret z
+        push hl
+        ld hl,VRAM_PNT
+        add hl,de
+        call vram_set_write
+        ld a,SCR_MOON+36
+        out (VDP_DATA),a
+        call vpace
+        pop hl
+        jr .star
+
 ; DE = the key prompt's name table address, BC = frames before a key
 ; counts: blink "PUSH SPACE KEY" until SPACE or the whip
 scr_key:
@@ -377,6 +446,11 @@ scr_key:
         jr z,.frame
         ret
 
+scr_stars:      dw 0*32+3, 2*32+12, 1*32+19, 4*32+7, 6*32+15, 3*32+31, 7*32+21, 5*32+2
+                dw 0*32+28, 7*32+30, 0
+        INCLUDE "moon.inc"              ; (moon_pgt, moon_ct: tools/gen_moon.py)
+scr_star_pgt:   db 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00
+scr_star_ct:    ds 8, 0xF1
 scr_name:       db "CASTLEVANIA", 0
 scr_msx:        db "MSX2 / MSX2+ / TURBO R", 0
 scr_credit:     db "CONVERTED BY SOVIET", 0
@@ -389,11 +463,12 @@ scr_wide:       db 0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F   ; 4 bits -> 
                 db 0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF
 scr_grad:       db 0x81, 0x81, 0x81, 0x81, 0x91, 0x91, 0x91, 0x91   ; red ..
                 db 0x91, 0x91, 0xA1, 0xA1, 0xA1, 0xA1, 0xB1, 0xB1   ; .. yellow
-scr_palette:                            ; the MSX's own colours (V9938: R<<4|B, G)
+scr_palette:                            ; the MSX's own colours, 10 and 13 orange
+                                        ; for the moon (V9938: R<<4|B, G)
                 db 0x00, 0x00, 0x00, 0x00, 0x11, 0x06, 0x33, 0x07
                 db 0x17, 0x01, 0x27, 0x03, 0x51, 0x01, 0x27, 0x06
-                db 0x71, 0x01, 0x73, 0x03, 0x61, 0x06, 0x64, 0x06
-                db 0x11, 0x04, 0x65, 0x02, 0x55, 0x05, 0x77, 0x07
+                db 0x71, 0x01, 0x73, 0x03, 0x71, 0x04, 0x64, 0x06   ; (10: orange)
+                db 0x11, 0x04, 0x50, 0x02, 0x55, 0x05, 0x77, 0x07   ; (13: dark orange)
 
 ; (scratch: these are in the RAM the area overlays use, free here)
 scr_tile        equ OVL_BASE            ; 1  the next big letter's first tile
@@ -402,3 +477,4 @@ scr_at          equ scr_glyph+8         ; 2  the key prompt's address
 scr_wait        equ scr_at+2            ; 2  frames before a key counts
 scr_blink       equ scr_wait+2          ; 1  the prompt's blink count
 scr_msx2        equ scr_blink+1         ; 1  msx2 while a screen is up
+scr_band        equ scr_msx2+1          ; 1  the big letters' band, x 0x800 (high byte)
