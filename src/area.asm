@@ -897,6 +897,13 @@ crushers_tick:
         ld a,(py)
         cp d
         jr nc,.next                     ; below the spikes
+        ld e,a                          ; and not 32 or more above that (NES
+        ld a,d                          ; 6:$A048: within 16 px either way;
+        sub 32                          ; on the walkway over the crushers he
+        jr c,.near                      ; is far above them)
+        cp e
+        jr nc,.next
+.near:
         ld hl,(px)                      ; across: his middle within 22 px of
         ld de,20                        ; the crusher's x + 10: px - x in
         add hl,de                       ; -20 .. +23

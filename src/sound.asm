@@ -58,7 +58,7 @@ music_play:
         ld a,RAMCODE_BANK               ; (its tables: in that bank)
         ld (ASCII16_PAGE2),a
         ld a,c
-        call chip_entry
+        call chip_entry                 ; (src/fm.asm: in that bank)
         jr z,.no_chip
         ld a,b
         ld (mus_chip),a
@@ -107,7 +107,34 @@ sfx_play:
         ret z
         push ix
         ld ix,sfx_state
+        push hl
+        push de
+        ld e,a
+        ld l,a                          ; the same effect, still playing (its
+        ld h,0                          ; loop pointer: its own): left to play
+        add hl,hl                       ; on, as the NES's driver does (holy
+        add hl,hl                       ; water on a boss asks again every
+        add hl,hl                       ; frame: no buzz)
+        ld a,(ix+SS_ON)
+        or a
+        jr z,.go
+        push de
+        ld de,snd_table+4
+        add hl,de
+        pop de
+        ld a,(hl)
+        cp (ix+SS_LPTR)
+        jr nz,.go
+        inc hl
+        ld a,(hl)
+        cp (ix+SS_LPTR+1)
+        jr z,.same
+.go:
+        ld a,e
         call stream_start
+.same:
+        pop de
+        pop hl
         pop ix
         ret
 
@@ -158,32 +185,6 @@ stream_start:
         ld (ix+SS_WAIT),0
         ld (ix+SS_ON),1
         ei
-        ret
-
-; A = sound, B = chip (1 SCC, 2 FM) -> HL = its entry in scc_table or
-; fm_table; Z: none (keeps B, C)
-chip_entry:
-        cp SOUND_COUNT
-        jr nc,.none
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        ld de,scc_table
-        djnz .fm
-        inc b
-        jr .add
-.fm:
-        ld b,2
-        ld de,fm_table
-.add:
-        add hl,de
-        ld a,(hl)
-        or a
-        ret
-.none:
-        xor a
         ret
 
 ; Silence everything (area load, death, pause...)

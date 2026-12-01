@@ -3786,19 +3786,9 @@ sub_box:
         jr z,.y
         dec h
 .y:
-        ld a,(iy+0)
-        cp OBJ_DAGGER
-        jr nz,.not_dagger
-        ld e,4
-        add hl,de                       ; (D = 0)
-        ld (hit_y1),hl
-        ld e,7
-        add hl,de
-        ld (hit_y2),hl
-        ld a,1
-        ret
-.not_dagger:
-        cp OBJ_HOLY
+        ld a,(iy+0)                     ; (the dagger: 16 px tall as the others,
+        cp OBJ_HOLY                     ; NES $E5EB: its centre within the
+                                        ; target's half height + 8)
         jr nz,.square
         ld a,(iy+11)
         or a

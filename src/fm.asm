@@ -284,3 +284,31 @@ fm_out:
         dec a
         jr nz,.wd
         ret
+
+; (called by music_play, src/sound.asm, with this bank at 0x8000)
+; A = sound, B = chip (1 SCC, 2 FM) -> HL = its entry in scc_table or
+; fm_table; Z: none (keeps B, C)
+chip_entry:
+        cp SOUND_COUNT
+        jr nc,.none
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,scc_table
+        djnz .fm
+        inc b
+        jr .add
+.fm:
+        ld b,2
+        ld de,fm_table
+.add:
+        add hl,de
+        ld a,(hl)
+        or a
+        ret
+.none:
+        xor a
+        ret
+
