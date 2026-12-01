@@ -7,6 +7,16 @@ read_input:
         di                              ; (the VBLANK interrupt writes the PSG,
         call .read                      ; whose register select the joystick
         ei                              ; reads share)
+        ld a,(intro_t)                  ; a quest's start: Simon walks in by
+        or a                            ; himself (right, nothing pressed)
+        ret z
+        dec a
+        ld (intro_t),a
+        ld a,3
+        ld (stick),a
+        xor a
+        ld (jump_pressed),a
+        ld (whip_pressed),a
         ret
 .read:
         in a,(0xAA)                     ; keyboard matrix rows (PPI port C:

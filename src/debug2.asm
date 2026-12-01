@@ -44,9 +44,8 @@ debug_entry:
         call vdp_wreg
         call debug_menu
 dbg_start:
-        xor a
-        ld (dbg_active),a
-        ld (dbg_go),a
+        xor a                           ; (dbg_go stays: title_screen skips the
+        ld (dbg_active),a               ; title for the tests; the menu clears it)
         call music_stop
         di
         ld a,(RG8SAV)                   ; sprites back on
@@ -81,6 +80,10 @@ dbg_start:
         ld c,25
         call vdp_wreg
 .r25:
+        ld a,(dbg_stage)                ; from stage 1: the title first
+        dec a                           ; (src/screens.asm)
+        ld hl,title_screen
+        call z,screen_call
         call new_game                   ; (area 0)
         ld a,(dbg_stage)
         dec a

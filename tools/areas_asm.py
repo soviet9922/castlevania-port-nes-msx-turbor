@@ -249,6 +249,7 @@ def layout(gen_dir, areas):
                     '        INCLUDE "player_frames.inc"             ; player_frame_table (build_sat maps this bank)',
                     '        INCLUDE "player_vram.inc"               ; player_vram_tab: the frames in VRAM',
                     '        INCLUDE "player_bank.asm"               ; the code that copies them',
+                    '        INCLUDE "screens.asm"                   ; the title and ending screens',
                     'hud_pgt:        INCBIN "hud_pgt.bin"            ; the HUD\'s tiles (load_graphics)',
                     'hud_ct:         INCBIN "hud_ct.bin"',
                     '        IF DEBUG_MENU',

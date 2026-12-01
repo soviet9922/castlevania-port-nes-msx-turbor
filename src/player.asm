@@ -101,6 +101,7 @@ game_over:
 ; Start (or restart after game over) a game: score 0, 3 lives, area 0
 new_game:
         xor a
+        ld (quest),a                    ; (the first quest)
         ld hl,score
         ld (hl),a
         inc hl
@@ -271,6 +272,9 @@ score_carry:
         ret
 
 clear_done:
+        ld a,(area_hdr+AH_STAGE)        ; stage 18 (Dracula): the ending, then
+        cp 0x18                         ; the second quest (src/screens_ram.asm)
+        jp z,game_ending
         xor a
         ld (clear_phase),a
         ld a,BOSS_HP

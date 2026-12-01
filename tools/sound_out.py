@@ -67,10 +67,11 @@ FM_MAX_BANKS = 16
 NAMES = ["STAGE", "STAGE2", "STAGE3", "STAGE4", "BOSS", "CLEAR", "DEATH", "GAME_OVER",
          "WHIP", "HIT", "HEART", "ITEM", "HURT", "THROW", "HOLY", "STOPWATCH",
          "SPLASH", "DOOR", "KILL", "TICK", "TALLY", "STAGE5", "STAGE6", "STAGE7", "MONEY",
-         "CROSS", "AXE", "BREAK", "TREASURE", "ONEUP"]
+         "CROSS", "AXE", "BREAK", "TREASURE", "ONEUP", "ENDING"]
 
 
-MUSIC = {"STAGE", "STAGE2", "STAGE3", "STAGE4", "STAGE5", "STAGE6", "STAGE7", "BOSS", "CLEAR", "DEATH", "GAME_OVER"}
+MUSIC = {"STAGE", "STAGE2", "STAGE3", "STAGE4", "STAGE5", "STAGE6", "STAGE7", "BOSS", "CLEAR", "DEATH", "GAME_OVER",
+         "ENDING"}
 
 
 def chip_table(out_dir, table, chip_sounds, prefix, first, max_banks):

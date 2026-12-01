@@ -177,6 +177,8 @@ start_game:
         IF DEBUG_MENU
         jp debug_entry
         ELSE
+        ld hl,title_screen              ; the title (src/screens.asm)
+        call screen_call
         jp new_game
         ENDIF
 

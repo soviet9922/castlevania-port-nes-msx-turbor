@@ -161,6 +161,8 @@ TIME_START      equ 0x0300              ; BCD, a new game (stage 1); a death or 
                                         ; block restarts at stage_time (NES $C9F6)
 TIME_TICK       equ 64                  ; frames per timer step
 LIVES_START     equ 3                   ; shown as P-3
+INTRO_WALK      equ 56                  ; frames Simon walks in by himself at a
+                                        ; quest's start (src/input.asm)
 DEATH_FRAMES    equ 97                  ; death animation (NES: 97 frames)
 DEATH_POSE1     equ 16                  ; frames of the falling pose, then lying
 GAME_OVER_FRAMES equ 180

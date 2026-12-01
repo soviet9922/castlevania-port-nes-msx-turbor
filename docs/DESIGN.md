@@ -585,6 +585,27 @@ in banks 32 and up, so the area layout does not move.
   write there is made with the ROM's last, unused bank at 0x8000, so a
   write that misses the SCC lands in that bank, not in the game.
 
+### Title, intro and ending
+
+The port's own screens (`src/screens.asm`, in Simon's bank; no Konami
+branding or credits):
+
+- Title (debug menu START GAME from stage 1, or power-up without the debug
+  menu): the game's name in big letters made at run time from the MSX's
+  own font (each pixel 2 x 2, red to yellow), the machines, the conversion
+  credit and a blinking "PUSH SPACE KEY". Silent, as the NES's title.
+- Intro: after the title Simon walks in by himself for `INTRO_WALK` frames
+  (`read_input` holds right and nothing else), then the player has him.
+- Ending: stage 18's clear (`clear_done`) goes to `game_ending` (RAM code):
+  a text screen with the score and the ending music (the NES's `$45`,
+  converted like the other music), a key after 3 s, then the second quest
+  (`quest` = 1) from stage 1 with the score and lives kept.
+
+While a screen is up there are no sprites, one name table and scroll, the
+MSX's own palette and the font in all three bands; the next area load puts
+the game's set-up back. The tests start games with `dbg_go`, which skips
+the title and the walk-in.
+
 ### CPU TURBO
 
 A Z80 faster than 3.58 MHz (a Goa'uld's 7 MHz turbo) runs the same game at

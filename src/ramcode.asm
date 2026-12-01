@@ -10,6 +10,7 @@ ramcode_start:
         INCLUDE "sprites2.asm"
         INCLUDE "scroll2.asm"           ; (MSX2 scrolling)
         INCLUDE "scc2.asm"              ; (the SCC's writes)
+        INCLUDE "screens_ram.asm"       ; (the title and ending screens)
         INCLUDE "area_tab.inc"          ; (generated: the areas' banks)
         IF DEBUG_MENU
         INCLUDE "debug2.asm"            ; (the menu itself: Simon's bank)

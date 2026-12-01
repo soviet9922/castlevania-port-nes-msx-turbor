@@ -233,10 +233,12 @@ fm_shadow       equ tr_px+2             ; 9  MSX-MUSIC: per channel 1-3 the F-nu
 fm_on           equ fm_shadow+9         ; 1  ... its channels may be keyed on
 fm_dly_a        equ fm_on+1             ; 1  ... wait loops after an address write
 fm_dly_d        equ fm_dly_a+1          ; 1  ... and a data write (more on the R800)
-RAM_END         equ fm_dly_d+1
+quest           equ fm_dly_d+1          ; 1  0 the first quest, 1 the second (after the ending)
+intro_t         equ quest+1             ; 1  frames Simon still walks in by himself
+RAM_END         equ intro_t+1
         ASSERT RAM_END < 0xF380
         ASSERT RAM_END <= RAMCODE
-RAMCODE         equ 0xC400              ; code copied from ROM (src/ramcode.asm)
+RAMCODE         equ 0xC402              ; code copied from ROM (src/ramcode.asm)
 RAMCODE_TOP     equ 0xF100              ; (then the platforms and the candle queue; the
                                         ; stack is above them, from about 0xF370 down)
 PLAT_MAX        equ 4
