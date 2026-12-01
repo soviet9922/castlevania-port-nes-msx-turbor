@@ -901,8 +901,6 @@ def object_sprites(rom, slot_for_nes, need, carried_items):
 
 
 def _object_sprites(rom, slot_for_nes, need, subs, alias):
-    import msx_sprites
-    msx_sprites.WHOLE_CELL = ("mon_",)  # (Dracula's second form: no stripes)
     chr_ram = rom.chr_ram()
     pals = [[rom.fixed(SPRITE_PALETTES + p * 4 + v) for v in range(4)] for p in range(4)]
     main = SpriteBank()
@@ -1034,7 +1032,17 @@ def _pixels(chr_ram, pals, name, slot_for_nes, use_overrides=True):
     frames.update(PANTHER_LEFT)
     if name.startswith("panther") and name.endswith("_r"):
         return mirror(_frame_pixels(chr_ram, pals, frames[name[:-2] + "_l"], slot_for_nes), width=32)
-    return _frame_pixels(chr_ram, pals, frames[name], slot_for_nes)
+    px = _frame_pixels(chr_ram, pals, frames[name], slot_for_nes)
+    if name.startswith(WHITE_FRAMES):   # in white, its black see-through
+        black, white = slot_for_nes(0x0F), slot_for_nes(0x30)
+        px = {k: white for k, v in px.items() if v != black}
+    return px
+
+
+# Frames drawn in white only, their black see-through: Dracula's second form
+# (three colours there want 18-28 sprites a frame, 16 there; in one colour
+# each 16x16 cell is one sprite: 9-14, every cell whole)
+WHITE_FRAMES = ("mon_",)
 
 
 def sprite_frames(rom, slot_for_nes, need=None):
