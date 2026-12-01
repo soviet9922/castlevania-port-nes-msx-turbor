@@ -3778,10 +3778,11 @@ sub_box:
         ld de,15
         add hl,de
         ld (hit_x2),hl
-        ld l,(iy+3)
-        ld h,0
-        bit 7,l
-        jr z,.y
+        ld l,(iy+3)                     ; (0xC0 and up: above the playfield;
+        ld h,0                          ; 128-175 is its lower part: as a
+        ld a,l                          ; signed byte, a dagger there never
+        cp 0xC0                         ; hit anything)
+        jr c,.y
         dec h
 .y:
         ld a,(iy+0)                     ; (the dagger: 16 px tall as the others,
