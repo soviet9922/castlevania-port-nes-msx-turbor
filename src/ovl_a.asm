@@ -734,18 +734,6 @@ snake_update:
         ld (ix+0),OBJ_NONE
         ret
 
-; Carry if there is floor under the snake at IX (its middle, feet at y+16)
-snake_ground:
-        ld l,(ix+1)
-        ld h,(ix+2)
-        ld de,8
-        add hl,de
-        ld a,(ix+3)
-        add a,16
-        ld e,a
-        ld d,0
-        jp solid_at
-
 ; --- raven (NES 5:$87AF) ---
 ; It perches 60 frames once on the screen, then swoops: up or down towards
 ; Simon's height (fixed at the launch), with a random speed (1 1/4 .. 2 1/2 px)

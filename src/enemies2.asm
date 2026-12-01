@@ -514,6 +514,20 @@ fall_step:
         cp 0xC0
         ret
 
+; Carry if there is floor under the 16x16 enemy at IX (its middle, feet at
+; y+16): the snakes and the fleaman. Resident, as the fleaman is in stages
+; 13-18 too, where overlay A (src/ovl_a.asm) is not loaded.
+snake_ground:
+        ld l,(ix+1)
+        ld h,(ix+2)
+        ld de,8
+        add hl,de
+        ld a,(ix+3)
+        add a,16
+        ld e,a
+        ld d,0
+        jp solid_at
+
 ; --- fleaman (NES $F58D, ai_fleaman $EFC4) ---
 ; It appears when its place is on the screen, sits 60 frames, drops straight
 ; down to the floor (gravity 1/8 px), crouches 8 frames and hops at Simon:

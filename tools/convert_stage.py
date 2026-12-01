@@ -470,19 +470,34 @@ def stairs(rom, stage, section):
         t = b0 & 3
         a = adj[t] - 256 if adj[t] >= 128 else adj[t]
         ends.append((t, (b1 & 0xF8) + ((b1 & 7) << 8) + a, b0 & 0xF0))
-    # Ends come in (foot, top) pairs. An end without a partner in this section
-    # leads to another section (a staircase down to the section below, say);
-    # those are left out until sections are joined.
+    # Ends come in (foot, top) pairs, next to each other in the list, but not
+    # always (stage 13 lists a foot after another staircase's ends): ends left
+    # over are then matched with the nearest left-over end they make a
+    # staircase with. An end still without a partner leads to another section
+    # (a staircase down to the section below, say).
     out = []
+    left = []
     i = 0
     while i < len(ends):
         pair = _staircase(ends[i], ends[i + 1]) if i + 1 < len(ends) else None
         if pair is None:
-            out.append(_link_staircase(ends[i]))
+            left.append(ends[i])
             i += 1
             continue
         out.append(pair)
         i += 2
+    while left:
+        a = left.pop(0)
+        best = None
+        for j, b in enumerate(left):
+            pair = _staircase(a, b)
+            if pair and (best is None or pair[1] - pair[3] < best[1][1] - best[1][3]):
+                best = (j, pair)
+        if best is None:
+            out.append(_link_staircase(a))
+        else:
+            del left[best[0]]
+            out.append(best[1])
     return out
 
 
