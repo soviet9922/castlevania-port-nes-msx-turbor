@@ -93,7 +93,7 @@ debug_menu:
         ld de,VRAM_PNT+21*32+1
         call dbg_print
         ld hl,dbg_credit
-        ld de,VRAM_PNT+23*32+6
+        ld de,VRAM_PNT+23*32+3
         call dbg_print
         call dbg_slots
         ei
@@ -636,7 +636,9 @@ dbg_print:
 dbg_title:      db "CASTLEVANIA MSX  DEBUG MENU", 0
 dbg_help1:      db "UP DOWN CHOOSE, LEFT RIGHT SET", 0
 dbg_help2:      db "SPACE OR WHIP: PLAY OR START", 0
-dbg_credit:     db "CONVERTED BY SOVIET", 0
+dbg_credit:                             ; (the release: src/release.inc)
+        INCLUDE "release.inc"
+        db "  CONVERTED BY SOVIET", 0
 dbg_scc_at:     db "SCC SLOT ", 0
 dbg_fm_at:      db "FM SLOT ", 0
 dbg_none:       db "NONE", 0
