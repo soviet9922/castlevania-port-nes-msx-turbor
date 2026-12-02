@@ -46,6 +46,19 @@ MSX2+, or an FM-PAC), the same format again, for its channels 1-3:
           steps). A 50 % pulse is the clarinet (odd harmonics, as a square
           wave), the other duties the custom instrument (a thinner square:
           src/fm.asm), the triangle the flute
+
+And for the SID (MOS 6581 / 8580) of a PlaySoniq cartridge (I/O ports 0x2A
+register, 0x2B value: src/sid.asm), the same format again, for its voices
+1-3:
+
+    0-5   SID frequency of voices 1-3 (low, high): pulse 1, pulse 2, the
+          triangle; for a SID clocked as a PAL C64's (SID_CLOCK): SIDGUI and
+          SIDPLAY send the C64 tunes' values to it unchanged
+    6, 7  the noise, as for the SCC (on the PSG), and the pulses' duties
+          (the engine sets their pulse widths: 12.5, 25, 50, 75 %)
+    8-10  per voice: bits 0-3 the NES's 4-bit volume (the SID envelope's
+          sustain level; 0: gate off), bit 4 flips when the NES starts the
+          note again (the engine gates off and on: a new attack)
 """
 
 import math
@@ -356,6 +369,62 @@ def fm_frames(frames):
     return out
 
 
+SID_CLOCK = 985248              # a PAL C64's (see the module's notes)
+SID_TRI_VOLUME = 15             # the triangle (no volume control on the NES)
+
+
+def sid_freq(f):
+    """frequency (Hz) -> SID frequency register value"""
+    return max(1, min(0xFFFF, round(f * 16777216 / SID_CLOCK)))
+
+
+def sid_frames(frames):
+    """Per-frame NES writes -> per-frame SID stream registers 0-10 (see the
+    module's notes)."""
+    apu = Apu()
+    apu.write(0x15, 0x0F)
+    out = []
+    freq = [sid_freq(440)] * 3
+    duty = [2, 2]
+    flip = [0, 0, 0]
+    pn = 1
+    for writes in frames:
+        started = set()
+        for reg, v in writes:
+            apu.write(reg, v)
+            if reg in (3, 7, 0xB):
+                started.add(reg // 4)
+        apu.frame_clocks()
+        vols = []
+        for ch in (0, 1):
+            t = apu.timer[ch]
+            muted = (not apu.len[ch] or t < 8 or
+                     (not apu.r[ch * 4 + 1] & 8 and apu._sweep_target(ch) > 0x7FF))
+            v = 0 if muted else apu.env[ch].volume(apu.r[ch * 4])
+            if v:                       # (silent: the last pitch and duty stay)
+                freq[ch] = sid_freq(1789773 / (16 * (t + 1)))
+                duty[ch] = apu.r[ch * 4] >> 6
+                if ch in started:
+                    flip[ch] ^= 1
+            vols.append(v)
+        t = apu.timer[2]
+        on = bool(apu.len[2] and apu.lin and t >= 2)
+        if on:
+            freq[2] = sid_freq(1789773 / (32 * (t + 1)))
+            if 2 in started:
+                flip[2] ^= 1
+        vols.append(SID_TRI_VOLUME if on else 0)
+        p, vn = apu.noise()
+        if vn:
+            pn = p
+        regs = [freq[0] & 0xFF, freq[0] >> 8, freq[1] & 0xFF, freq[1] >> 8,
+                freq[2] & 0xFF, freq[2] >> 8, pn,
+                duty[0] | duty[1] << 2 | vn << 4]
+        regs += [vols[ch] | flip[ch] << 4 for ch in range(3)]
+        out.append(regs)
+    return out
+
+
 # Simon's hurt sound: the NES game's only sample (DPCM), started by its code
 # when he is hit ($FE9D, from $E740), not by the sound driver: address
 # $FF40, 177 bytes, rate 15 (33144 Hz). For the turbo R's PCM (src/
@@ -391,7 +460,7 @@ def pcm_hurt(rom):
 def convert(rom_path, out_dir):
     rom = CastlevaniaROM(rom_path)
     os.makedirs(out_dir, exist_ok=True)
-    sounds, scc, fm = [], [], []
+    sounds, scc, fm, sid = [], [], [], []
     for name, n in NES_SOUNDS.items():
         frames, loop = nes_sound.capture(rom, n)
         regs, used = psg_frames(frames)
@@ -402,9 +471,12 @@ def convert(rom_path, out_dir):
             scc.append((name, data, loop_off if loop is not None else None))
             data, loop_off = encode(fm_frames(frames), loop)
             fm.append((name, data, loop_off if loop is not None else None))
+            data, loop_off = encode(sid_frames(frames), loop)
+            sid.append((name, data, loop_off if loop is not None else None))
     print(f"SCC music: {sum(len(d) for _, d, _ in scc)} bytes, "
-          f"FM music: {sum(len(d) for _, d, _ in fm)} bytes")
-    return sound_out.write(out_dir, sounds, scc, fm, pcm_hurt(rom))
+          f"FM music: {sum(len(d) for _, d, _ in fm)} bytes, "
+          f"SID music: {sum(len(d) for _, d, _ in sid)} bytes")
+    return sound_out.write(out_dir, sounds, scc, fm, pcm_hurt(rom), sid)
 
 
 if __name__ == "__main__":

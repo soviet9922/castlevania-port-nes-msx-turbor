@@ -47,7 +47,7 @@ init:
         ldir
         ld hl,RAMCODE_TOP               ; and the variables after the RAM code
         ld de,RAMCODE_TOP+1             ; (platforms ... the MSX2's, src/ram.inc)
-        ld bc,0xF200-RAMCODE_TOP-1
+        ld bc,SID_END-RAMCODE_TOP-1
         ld (hl),0
         ldir
 

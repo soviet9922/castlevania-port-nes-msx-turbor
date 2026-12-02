@@ -104,8 +104,13 @@ fm_detect:
         inc hl
         djnz .sh
 .choose:
-        ld a,(scc_found)                ; the music's chip: the SCC (closest
-        or a                            ; to the NES), else FM, else the PSG
+        call sid_detect                 ; (src/sid.asm)
+        ld a,(sid_found)                ; the music's chip: a PlaySoniq's SID
+        or a                            ; (an add-on put in for it), else the
+        ld a,3                          ; SCC (closest to the NES), else FM,
+        jr nz,.sel                      ; else the PSG
+        ld a,(scc_found)
+        or a
         jr z,.no_scc
         ld a,SCC_PSG_ATTEN              ; (the PSG's balance with the SCC)
         ld (psg_atten),a
@@ -286,8 +291,8 @@ fm_out:
         ret
 
 ; (called by music_play, src/sound.asm, with this bank at 0x8000)
-; A = sound, B = chip (1 SCC, 2 FM) -> HL = its entry in scc_table or
-; fm_table; Z: none (keeps B, C)
+; A = sound, B = chip (1 SCC, 2 FM, 3 SID) -> HL = its entry in scc_table,
+; fm_table or sid_table; Z: none (keeps B, C)
 chip_entry:
         cp SOUND_COUNT
         jr nc,.none
@@ -297,12 +302,12 @@ chip_entry:
         add hl,hl
         add hl,hl
         ld de,scc_table
-        djnz .fm
-        inc b
-        jr .add
-.fm:
-        ld b,2
+        ld a,b
+        cp 2
+        jr c,.add
         ld de,fm_table
+        jr z,.add
+        ld de,sid_table
 .add:
         add hl,de
         ld a,(hl)

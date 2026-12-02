@@ -52,6 +52,8 @@ SCC_FIRST = 32                  # tools/sound_out.py SCC_FIRST_BANK (the SCC's m
 SCC_MAX = 8
 FM_FIRST = 40                   # tools/sound_out.py FM_FIRST_BANK (MSX-MUSIC's)
 FM_MAX = 16
+SID_FIRST = 56                  # tools/sound_out.py SID_FIRST_BANK (the SID's)
+SID_MAX = 7
 BANK = 0x4000
 MIN_BANKS = 16                  # 256 KB at least
 
@@ -193,6 +195,8 @@ def layout(gen_dir, areas):
            if os.path.exists(os.path.join(gen_dir, f"scc_bank{b}.bin"))]
     scc += [b for b in range(FM_FIRST, FM_FIRST + FM_MAX)
             if os.path.exists(os.path.join(gen_dir, f"fm_bank{b}.bin"))]
+    scc += [b for b in range(SID_FIRST, SID_FIRST + SID_MAX)
+            if os.path.exists(os.path.join(gen_dir, f"sid_bank{b}.bin"))]
     fixed = {0, PLAYER_BANK, *sound, *scc}
     # pieces: (size, kind, area)
     pieces = [(runtime_size(gen_dir, i, a), "run", i) for i, a in enumerate(areas)]
@@ -258,7 +262,7 @@ def layout(gen_dir, areas):
         elif b in sound:
             out += [f'        INCBIN "snd_bank{b}.bin"         ; sound (tools/sound_out.py)']
         elif b in scc:
-            kind = "scc" if b < FM_FIRST else "fm"
+            kind = "scc" if b < FM_FIRST else "fm" if b < SID_FIRST else "sid"
             out += [f'        INCBIN "{kind}_bank{b}.bin"         ; the {kind.upper()} music (tools/sound_out.py)']
         elif b == ovl_bank:
             out += ['        INCLUDE "overlays.asm"     ; RAM overlays (copied by load_area)']

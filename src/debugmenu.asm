@@ -263,9 +263,9 @@ dbg_change:
         ret
 .chip:
         ld a,(chip_sel)                 ; music chip: the next one found
-.next_chip:                             ; (PSG, SCC, FM; the PSG always)
+.next_chip:                             ; (PSG, SCC, FM, SID; the PSG always)
         inc a
-        cp 3
+        cp 4
         jr c,.chip_ok
         xor a
 .chip_ok:
@@ -275,8 +275,11 @@ dbg_change:
         ld hl,scc_found
         jr z,.have
         ld hl,fm_found
+        dec a
+        jr z,.have
+        ld hl,sid_found
 .have:
-        inc a
+        ld a,(chip_sel)                 ; (this chip: if not found, the next)
         bit 0,(hl)
         ret nz
         jr .next_chip
@@ -450,6 +453,9 @@ dbg_draw:
         dec a
         jr z,.vstr
         ld hl,dbg_fm
+        dec a
+        jr z,.vstr
+        ld hl,dbg_sid
         jr .vstr
 .v_turbo:
         ld a,(vpace_t)
@@ -579,6 +585,13 @@ dbg_slots:
         ld a,(fm_found)
         ld hl,fm_slot
         call dbg_slot
+        ld a,(sid_found)                ; and a PlaySoniq's SID (I/O ports:
+        or a                            ; no slot to show)
+        jr z,.no_sid
+        ld hl,dbg_sid_at
+        ld de,VRAM_PNT+(DBG_TOP+DBG_LINES+1)*32+29
+        call dbg_print
+.no_sid:
         ei
         ret
 
@@ -641,6 +654,7 @@ dbg_credit:                             ; (the release: src/release.inc)
         db "  CONVERTED BY SOVIET", 0
 dbg_scc_at:     db "SCC SLOT ", 0
 dbg_fm_at:      db "FM SLOT ", 0
+dbg_sid_at:     db "SID", 0
 dbg_none:       db "NONE", 0
 dbg_labels:
         db "START STAGE     "
@@ -663,5 +677,6 @@ dbg_msx2:       db "MSX2"
 dbg_scc:        db "SCC "
 dbg_psg:        db "PSG "
 dbg_fm:         db "FM  "
+dbg_sid:        db "SID "
 
         INCLUDE "sound_names.inc"

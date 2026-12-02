@@ -144,7 +144,7 @@ mus_id          equ page2_bank+1        ; 1  music playing (SND_ number, 0xFF no
 mus_state       equ mus_id+1            ; SS_SIZE  music stream (src/sound.asm)
 sfx_state       equ mus_state+20        ; SS_SIZE  sound effect stream
 fm_found        equ sfx_state+20        ; 1  MSX-MUSIC was found (src/fm.asm)
-chip_sel        equ fm_found+1          ; 1  the music's chip: 0 PSG, 1 SCC, 2 FM
+chip_sel        equ fm_found+1          ; 1  the music's chip: 0 PSG, 1 SCC, 2 FM, 3 SID
 psg_buf         equ chip_sel+1          ; 11 PSG registers being written
 medusa_t        equ psg_buf+11          ; 1  frames to the next Medusa head check
 crush_state     equ medusa_t+1          ; 2*CRUSH_MAX  per crusher: cycle step, frames left
@@ -290,6 +290,16 @@ psg_atten       equ scc_level+1         ; 1  PSG volumes lowered by (debug menu)
 fm_atten        equ psg_atten+1         ; 1  FM attenuation added (debug menu)
 scc_redraw      equ fm_atten+1          ; 1  the SCC's waveforms to draw again
 fm_slot         equ scc_redraw+1        ; 1  MSX-MUSIC's slot (debug menu)
-        ASSERT fm_slot+1 <= 0xF200     ; (the stack keeps 0xF200-0xF37F)
+; the SID of a PlaySoniq (src/sid.asm)
+sid_found       equ fm_slot+1           ; 1  a PlaySoniq answers at port 0x2A
+sid_on          equ sid_found+1         ; 1  its voices may be gated on
+sid_level       equ sid_on+1            ; 1  its master volume (1-15)
+sid_vol_sh      equ sid_level+1         ; 1  ... as last written (register 24)
+sid_shadow      equ sid_vol_sh+1        ; 18 per voice: frequency low, high, pulse
+                                        ; width high, control, sustain/release,
+                                        ; the stream's volume byte
+SID_END         equ sid_shadow+18
+        ASSERT SID_END <= 0xF240       ; (the stack keeps 0xF240-0xF37F: in play
+                                        ; it was never seen below 0xF300)
 STACK_TOP       equ 0xF380              ; the game's stack, down from the BIOS's work area
 

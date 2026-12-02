@@ -229,14 +229,12 @@ sound_frame:
         call scc_write                  ; (src/scc2.asm)
         ; fall through
 
-; MSX-MUSIC: its writer is in the RAM code's bank (src/fm.asm)
+; MSX-MUSIC and the SID: their writers are in the RAM code's bank
+; (src/fm.asm, src/sid.asm: chip_frame)
 fm_frame:
-        ld a,(fm_found)
-        or a
-        ret z
         ld a,RAMCODE_BANK
         ld (ASCII16_PAGE2),a
-        call fm_write
+        call chip_frame
         ld a,(page2_bank)
         ld (ASCII16_PAGE2),a
         ret

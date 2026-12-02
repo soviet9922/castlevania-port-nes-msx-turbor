@@ -62,6 +62,8 @@ SCC_FIRST_BANK = 32             # the SCC music: after the 512 KB of the rest
 SCC_MAX_BANKS = 8               # (the ROM grows to 1 MB)
 FM_FIRST_BANK = 40              # the FM (MSX-MUSIC) music
 FM_MAX_BANKS = 16
+SID_FIRST_BANK = 56             # the SID (PlaySoniq) music; bank 63 stays free
+SID_MAX_BANKS = 7               # (src/scc.asm's scratch bank)
 
 # names the engine uses (src/sound.asm callers); a set may leave some out
 NAMES = ["STAGE", "STAGE2", "STAGE3", "STAGE4", "BOSS", "CLEAR", "DEATH", "GAME_OVER",
@@ -109,13 +111,14 @@ def chip_table(out_dir, table, chip_sounds, prefix, first, max_banks):
     return inc
 
 
-def write(out_dir, sounds, scc_sounds=(), fm_sounds=(), pcm=b""):
+def write(out_dir, sounds, scc_sounds=(), fm_sounds=(), pcm=b"", sid_sounds=()):
     """sounds: list of (name, data bytes, loop offset or None, channel mask).
     scc_sounds, fm_sounds: (name, data bytes, loop offset or None) of the
     music played on an SCC or MSX-MUSIC (src/sound.asm): their own banks
     from SCC_FIRST_BANK, FM_FIRST_BANK, and scc_table, fm_table. pcm:
     Simon's hurt sound for the turbo R's PCM (pcm_hurt.bin, PCM_HURT_LEN;
-    none: 0, the PSG's effect then)."""
+    none: 0, the PSG's effect then). sid_sounds: the music for a PlaySoniq's
+    SID, from SID_FIRST_BANK, sid_table."""
     blob = bytearray()
     table = []
     for name, data, loop, mask in sounds:
@@ -150,6 +153,7 @@ def write(out_dir, sounds, scc_sounds=(), fm_sounds=(), pcm=b""):
              "; (in the RAM code's bank: src/ramcode.asm)"]
     chips += chip_table(out_dir, table, scc_sounds, "scc", SCC_FIRST_BANK, SCC_MAX_BANKS)
     chips += chip_table(out_dir, table, fm_sounds, "fm", FM_FIRST_BANK, FM_MAX_BANKS)
+    chips += chip_table(out_dir, table, sid_sounds, "sid", SID_FIRST_BANK, SID_MAX_BANKS)
     with open(os.path.join(out_dir, "chip_tables.inc"), "w") as f:
         f.write("\n".join(chips) + "\n")
     with open(os.path.join(out_dir, "sound.inc"), "w") as f:
