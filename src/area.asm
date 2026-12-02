@@ -499,6 +499,12 @@ door_walk:
         dec hl
 .step:
         ld (px),hl
+        ld c,32                         ; no floor under his feet: down a px
+        call foot_probe                 ; (stage 7's last door: its ledge is 16
+        jr c,.floor                     ; px above the floor beyond it, and he
+        ld hl,py                        ; walked on in the air)
+        inc (hl)
+.floor:
         ld a,(seq_t)
         rlca
         and 0x18
