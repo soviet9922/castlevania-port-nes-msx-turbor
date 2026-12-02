@@ -661,10 +661,7 @@ FOLDS = [  # (least visible first: flickers and extra spin steps; the
          ("sickle3_r", "sickle1_l"), ("sickle4_r", "sickle2_l"),
          ("gbat2", "gbat1"), ("bandage2", "bandage1"),
          ("mhead2_l", "mhead1_l"), ("mhead2_r", "mhead1_r"),
-         # (the ravens in one colour, nearly all black anyway, before any of
-         # their wing pictures goes: with one they glide, which looked broken)
-         ("raven1_l", "mono"), ("raven2_l", "mono"), ("raven3_l", "mono"),
-         ("raven1_r", "mono"), ("raven2_r", "mono"), ("raven3_r", "mono"),
+         ("raven3_l", "raven1_l"), ("raven3_r", "raven1_r"),
          ("rhalf_l", "rpile_l"), ("rhalf_r", "rpile_r"),
          ("flea2_l", "flea_l"), ("flea2_r", "flea_r"),
          ("eagle2_l", "eagle1_l"), ("eagle2_r", "eagle1_r"),
@@ -691,19 +688,13 @@ FOLDS = [  # (least visible first: flickers and extra spin steps; the
          ("mummy2_l", "mummy_l"), ("mummy2_r", "mummy_r"),
          ("mummy_r", "mummy_l"),
          ("panther_run2_l", "panther_run1_l"), ("panther_run2_r", "panther_run1_r"),
+         ("raven2_l", "raven1_l"), ("raven2_r", "raven1_r"),
          ("bat3_l", "bat1_l"), ("bat3_r", "bat1_r"),
          ("fish_shoot_l", "fish_walk1_l"), ("fish_shoot_r", "fish_walk1_r"),
          ("dhead2", "dhead"), ("frank2_l", "frank1_l"), ("frank2_r", "frank1_r"),
          ("aknight1_l", "mono"), ("aknight1_r", "mono"),
          # (last: the score popups aren't drawn; the score is still added)
-         ("pop100", None), ("pop400", None), ("pop700", None),
-         # (and only then do the ravens lose wing pictures: first the bone
-         # pillar faces one way, skeletons and Medusa heads in one colour;
-         # stage 9's bridge, where they all share the swap window)
-         ("pillar_r", "pillar"),
-         ("skel1_l", "mono"), ("skel1_r", "mono"), ("mhead1_l", "mono"), ("mhead1_r", "mono"),
-         ("raven3_l", "raven1_l"), ("raven3_r", "raven1_r"),
-         ("raven2_l", "raven1_l"), ("raven2_r", "raven1_r")]
+         ("pop100", None), ("pop400", None), ("pop700", None)]
 
 
 SUB_FRAMES = {ITEM_DAGGER: {"dagger_fly_r", "dagger_fly_l"},
