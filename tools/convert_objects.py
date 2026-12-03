@@ -72,6 +72,7 @@ OBJ_FRAMES = ["brazier1", "brazier2", "burst1", "burst2", "burst3", "burst4",
 TREASURE_TILES = [(0x60, 0x62), (0xB1, 0xB3), (0xA0, 0xA2), (0xA4, 0xA6)]   # bag, 1-up, $DF, $E0
 OBJ_FRAMES += [f"tr{t}_{p}" for t in range(4) for p in range(4)] + ["pop1000", "pop2000"]
 OBJ_FRAMES += ["plat"]              # a moving platform: a 32x8 bar
+OBJ_FRAMES += ["spark"]             # a weapon's hit (NES object $30, frame $66)
 
 # Black panther: 32x16, palette 3, art faces left (recorded in the hall).
 # Run cycle run1 -> run2 -> run3, 7 frames each; the leap shows run2.
@@ -152,6 +153,9 @@ FRAME_SPRITES = {
     "pop2000": [(0xCB, 0, 8, 2, 0), (0xC7, 8, 8, 2, 0)],
     # (NES frame $C9: tile $72 four times, palette 0, 1 px below its y)
     "plat": [(0x72, 0, 1, 0, 0), (0x72, 8, 1, 0, 0), (0x72, 16, 1, 0, 0), (0x72, 24, 1, 0, 0)],
+    # the spark on whatever a weapon hits (NES $DF84 makes object $30, frame
+    # $66: one 8x16 sprite, palette 3)
+    "spark": [(0x70, 0, 0, 3, 0)],
 # the flying cross (NES frames $27, $28, $29: a 9-frame spin, 3 frames
     # each; facing left shows $28 and $29 the other way round)
     "cross1": [(0x4A, 0, 0, 2, 0), (0x4A, 8, 0, 2, 1)],
@@ -693,6 +697,7 @@ FOLDS = [  # (least visible first: flickers and extra spin steps; the
          ("fish_shoot_l", "fish_walk1_l"), ("fish_shoot_r", "fish_walk1_r"),
          ("dhead2", "dhead"), ("frank2_l", "frank1_l"), ("frank2_r", "frank1_r"),
          ("aknight1_l", "mono"), ("aknight1_r", "mono"),
+         ("spark", None),               # (the hits' sparks not drawn)
          # (last: the score popups aren't drawn; the score is still added)
          ("pop100", None), ("pop400", None), ("pop700", None)]
 
@@ -708,7 +713,7 @@ def needed_frames(candle_list, spawners, carried=(), drops=(), treasure_types=()
     """-> set of frame names an area can show (others are left empty).
     carried: the sub-weapon items Simon can have picked up by now; drops: the
     stage group's random enemy drops; wall_items: its breakable walls' items."""
-    need = {"burst1", "burst2", "burst3", "burst4"}
+    need = {"burst1", "burst2", "burst3", "burst4", "spark"}
     thrown = any(c in carried for c in (ITEM_DAGGER, ITEM_CROSS, ITEM_HOLYWATER, ITEM_AXE))
     for item in wall_items:
         if item != ITEM_NONE:

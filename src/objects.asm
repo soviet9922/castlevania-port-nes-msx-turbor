@@ -157,6 +157,7 @@ OBJF_TREASURE   equ 182                 ; hidden treasures: type * 4 + palette
 OBJF_POP1000    equ 198
 OBJF_POP2000    equ 199
 OBJF_PLAT       equ 200
+OBJF_SPARK      equ 201                 ; a weapon's hit (src/spark.asm)
 
 ; items: the NES's obj_item codes ($EC16; a money bag's value in bits 4-5)
 ITEM_SMALLHEART equ 0x00                ; (as a candle's code: candle_item decides)
@@ -3894,6 +3895,16 @@ sway_table:
 ; and holy water go on. Each sub-weapon hit counts towards the shot item
 ; (NES $79).
 weapon_hits:
+        call weapon_hits0
+        ret nc
+        di                              ; a hit: its spark and sound (src/
+        ld a,RAMCODE_BANK               ; spark.asm, in that bank)
+        ld (ASCII16_PAGE2),a
+        call hit_spark
+        ei
+        scf
+        jp page2_back
+weapon_hits0:
         xor a
         ld (hit_src),a
         ld a,(whip_active)

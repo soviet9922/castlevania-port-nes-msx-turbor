@@ -235,6 +235,7 @@ fm_frame:
         ld a,RAMCODE_BANK
         ld (ASCII16_PAGE2),a
         call chip_frame
+page2_back:                             ; (the game's bank at 0x8000 again)
         ld a,(page2_bank)
         ld (ASCII16_PAGE2),a
         ret

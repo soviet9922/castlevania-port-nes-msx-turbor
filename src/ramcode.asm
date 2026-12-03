@@ -33,6 +33,7 @@ SCC_INIT_LEN    equ scc_init_end - scc_init_start
 ; MSX-MUSIC: run from this bank at 0x8000 (src/sound.asm fm_frame maps it)
         INCLUDE "fm.asm"
         INCLUDE "sid.asm"               ; (a PlaySoniq's SID)
+        INCLUDE "spark.asm"             ; (a weapon hit's spark)
         INCLUDE "chip_tables.inc"       ; (generated: scc_table, fm_table, sid_table)
         INCLUDE "pcm.asm"               ; (the turbo R PCM: Simon's hurt sample)
         ASSERT RAMCODE + RAMCODE_LEN <= RAMCODE_TOP
