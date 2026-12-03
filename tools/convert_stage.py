@@ -59,7 +59,8 @@ AREAS = [
         "palette": "1-courtyard",
         "stage": 0, "section": 0,       # candle placement ($28, $46)
         "start_x": 40,                  # NES: Simon at world x 48 (centre)
-        "exit_x": 688,                  # walking into the gate ...
+        "exit_x": 671,                  # walking into the gate (NES $CF9B: his
+                                        # middle at x 696 +/- 17; px 671-705) ...
         "next_area": 1,                 # ... enters the hall
         "exit_kind": 1,                 # (Simon walks into the gate first,
         "door_col": 88,                 # and goes behind its right pillar here)

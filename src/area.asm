@@ -247,6 +247,12 @@ check_area_exit:
         jr nz,.left_exit
         sbc hl,de                       ; px >= exit x
         ret c
+        ld a,(area_hdr+AH_EXIT_KIND)    ; the castle gate: only within 35 px
+        dec a                           ; of it (NES $CF53: Simon's middle
+        jr nz,.at_exit                  ; within 17 px of the gate's; past it,
+        ld a,l                          ; where the courtyard's secret is, he
+        cp 35                           ; isn't taken in)
+        ret nc
         jr .at_exit
 .left_exit:
         ex de,hl                        ; a door at the left end: px <= exit x
@@ -508,7 +514,7 @@ door_walk:
         ld a,(seq_t)
         rlca
         and 0x18
-        jp walk_pose
+        jr walk_pose
 
 seq_next_area:
         xor a

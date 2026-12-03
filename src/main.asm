@@ -129,7 +129,7 @@ vblank_done:                            ; (tests measure VBLANK work up to here)
 .frozen:
         call build_sat
         call write_player_sprites
-        jp main_loop
+        jr main_loop
 .alive:
         ld a,(seq_kind)                 ; castle gate / door sequence
         or a

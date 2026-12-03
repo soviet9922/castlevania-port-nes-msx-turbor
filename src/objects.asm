@@ -1005,7 +1005,7 @@ item_update:
         cp MT_ROWS*16
         jr c,.in_view
         cp 256-32                       ; (above the top: from a candle high on
-        jp c,.culled                    ; a wall): else a pit
+        jr c,.culled                    ; a wall): else a pit
 .in_view:
         djnz .fall
         jr .pickup
@@ -1078,7 +1078,7 @@ item_update:
         sbc hl,de
         bit 7,h
         ret nz
-        jp item_collect
+        jr item_collect
 .gone:
         ld (ix+0),OBJ_NONE
         ret
@@ -1418,10 +1418,10 @@ zombie_update:
         sbc hl,de
         ld a,h
         or a
-        jp nz,.gone
+        jr nz,.gone
         ld a,l
         cp 241
-        jp nc,.gone
+        jr nc,.gone
 
         call weapon_hits
         jr nc,.touch
@@ -2301,7 +2301,7 @@ fish_update:
         inc (ix+4)
         ld a,(ix+9)
         or a
-        jp nz,.on_ground
+        jr nz,.on_ground
         ld a,(ix+10)                    ; in the air: vy += g (capped)
         add a,FISH_GRAVITY
         bit 7,a
@@ -2402,10 +2402,10 @@ fish_update:
         sbc hl,de
         ld a,h
         or a
-        jp nz,.gone
+        jr nz,.gone
         ld a,l
         cp 241
-        jp nc,.gone
+        jr nc,.gone
 .hits:
         call weapon_hits
         jp nc,zombie_update.touch
@@ -2510,7 +2510,7 @@ fireball_update:
         jr .dx
 .boss_ball:
         call ball_step                  ; the boss's: aimed (vx +11, vy +9)
-        jp .no_dy
+        jr .no_dy
 .fish:
         ld a,(ix+4)                     ; fishman: 7 px every 4 frames
         and 3
@@ -2536,7 +2536,7 @@ fireball_update:
 .no_dy:
         ld a,(ix+3)
         cp MT_ROWS*16
-        jp nc,.gone                     ; left the playfield
+        jr nc,.gone                     ; left the playfield
         ld l,(ix+1)
         ld h,(ix+2)
 
@@ -2838,7 +2838,7 @@ boss_update:
         cp 2
         ret c
         call weapon_hits
-        jp nc,.touch
+        jr nc,.touch
         ld a,1
         ld (hud_dirty),a
         call hit_damage                 ; the weapon's damage (holy water's
@@ -4108,7 +4108,7 @@ whip_hits_object:
         dec hl
         dec hl
         dec hl
-        jp .box_x
+        jr .box_x
 .not_death:
         cp KIND_DRAC1                   ; Dracula: 32x48 / 48x48 around his
         jr c,.not_drac                  ; middle (x + 8, top + 24)
@@ -4127,11 +4127,11 @@ whip_hits_object:
         dec hl
         dec hl
         cp KIND_DRAC2
-        jp nz,.box_x
+        jr nz,.box_x
         ld de,-8
         add hl,de
         ld de,47
-        jp .box_x
+        jr .box_x
 .not_drac:
         cp KIND_CANDLE
         jr nz,.box_ready
@@ -4226,7 +4226,7 @@ objects_draw:
 .no_wrap:
         pop bc
         dec b
-        jp nz,.obj
+        jr nz,.obj
         ld ix,part_table                ; then the parts of big enemies (the
         ld b,PARTS_MAX                  ; bone dragon's neck): drawn only
 .part:
@@ -4413,7 +4413,7 @@ objects_load_patterns:
         call .page
         xor a
         call load_swap_patterns         ; the zombies' set
-        jp load_sub_patterns
+        jr load_sub_patterns
 .page:
         di
         push af
@@ -4470,7 +4470,7 @@ load_sub_patterns:
         ld (sub_len),bc
         ld (sub_src),de
         ld a,(area_hdr+AH_SUB_SLOT)
-        jp load_window_far
+        jr load_window_far
 load_window:                            ; (sub_src) bytes (sub_len) to pattern A
         ld (win_slot),a
         xor a
@@ -4536,7 +4536,7 @@ load_window_far:
         ld a,(area_hdr+AH_SWAP_BANK)
         or a
         ld a,b
-        jp z,load_window
+        jr z,load_window
         ld a,(area_hdr+AH_SWAP_BANK)
         di
         ld hl,page2_bank
@@ -4617,7 +4617,7 @@ hud_update:
         jp .part3
 .part2:
         res 1,(hl)
-        jp .part2_draw
+        jr .part2_draw
 .part1:
         res 0,(hl)
         ld hl,HUD_HP_ADDR               ; health bar: one tile per 8 HP

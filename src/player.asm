@@ -505,7 +505,7 @@ player_update:
         jr z,.not_hurt
         cp HURT_FLY
         jp z,.in_air
-        jp hurt_tick
+        jr hurt_tick
 .not_hurt:
         ld a,(stair_state)
         or a
@@ -825,7 +825,7 @@ player_update:
         jr nz,.stun
         inc a
         ld (player_dead),a
-        jp player_animate
+        jr player_animate
 .stun:
         ld a,INVULN_FRAMES
         ld (invuln_t),a
@@ -833,21 +833,21 @@ player_update:
 .landed:
         ld a,(fall8)                    ; a long fall: a crouched landing
         cp LAND_CROUCH
-        jp c,player_animate
+        jr c,player_animate
         ld a,(whip_t)
         or a
-        jp nz,player_animate
+        jr nz,player_animate
 .crouch_land:
         ld a,STUN_FRAMES+1
         ld (crouch_t),a
         ld a,1
         ld (crouching),a
-        jp player_animate
+        jr player_animate
 
 .check_pit:
         ld hl,(py)
         bit 7,h
-        jp nz,player_animate
+        jr nz,player_animate
         ld de,MT_ROWS*16
         or a
         sbc hl,de
@@ -1137,7 +1137,7 @@ throw_dagger:
         cp 2
         jr z,.axe
         cp 3
-        jp z,.holy
+        jr z,.holy
         cp 5
         jp z,.cross
         ld hl,(px)
