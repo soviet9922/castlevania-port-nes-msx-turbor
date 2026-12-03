@@ -35,9 +35,10 @@ hit_spark:
         push hl
         or a
         sbc hl,de
+        ld a,h                          ; (the sign of weapon - object)
         pop hl
-        bit 7,h
-        jr z,.x
+        rlca
+        jr nc,.x
         ex de,hl
 .x:
         ld a,(hit_y1)                   ; up and down: the weapon box's middle
