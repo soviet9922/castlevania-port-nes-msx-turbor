@@ -79,19 +79,22 @@ NOISE_BOOST = 0                 # PSG volume steps added to noise
 
 # the engine's sound names -> the NES game's sound numbers (found by logging
 # its sound requests while playing; the uncertain ones are marked ?)
-NES_SOUNDS = {"STAGE": 0x2A, "STAGE2": 0x2D, "STAGE3": 0x30, "STAGE4": 0x39, "BOSS": 0x42, "CLEAR": 0x48, "DEATH": 0x4E,
+NES_SOUNDS = {"STAGE": 0x2A, "STAGE2": 0x2D, "STAGE3": 0x30, "STAGE4": 0x39, "BOSS": 0x3F, "DRACULA": 0x42, "CLEAR": 0x48, "DEATH": 0x4E,
               "GAME_OVER": 0x51, "WHIP": 0x0A, "HIT": 0x14, "HEART": 0x16,
-              "ITEM": 0x18, "HURT": 0x16, "THROW": 0x08, "HOLY": 0x1E,
+              "ITEM": 0x18, "THROW": 0x08, "HOLY": 0x1E,
               "STOPWATCH": 0x1A, "SPLASH": 0x0F, "DOOR": 0x1D, "KILL": 0x10,
               "TICK": 0x03, "TALLY": 0x04,
               "STAGE5": 0x36, "STAGE6": 0x33, "STAGE7": 0x3C, "MONEY": 0x17,
               "CROSS": 0x07, "AXE": 0x09, "BREAK": 0x15,
               "TREASURE": 0x23, "ONEUP": 0x25, "ENDING": 0x45}
 # (ENDING: game mode 15, the NES's ending: played on the port's ending
-# screen)
+# screen. BOSS: queued by the NES when the screen locks for a boss (6:$9985
+# writes it to $60, the driver starts it); DRACULA: started by his code when
+# he has flickered in (5:$977F))
 # (from the code, $E76E: $16 is the hearts' pickup, $18 the sub-weapons',
 # whip's and pork chop's, $17 the money bags'; Simon's hurt sound is a DMC
-# sample the port doesn't play: it keeps $16)
+# sample, played on a turbo R's PCM; elsewhere HURT is the heart's $16, one
+# entry for both: sound_out.ALIASES)
 # CLEAR (at the orb), DEATH, TICK (timer tally) and TALLY (hearts tally) were
 # logged on the NES; uncertain: HURT, SPLASH, DOOR, KILL, HOLY
 

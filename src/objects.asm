@@ -552,67 +552,67 @@ objects_update:
         cp OBJ_ORB
         jr nz,.not_orb
         call orb_update
-        jp .next
+        jr .next
 .not_orb:
         cp OBJ_DAGGER
         jr nz,.not_dagger
         call dagger_update
-        jp .next
+        jr .next
 .not_dagger:
         cp OBJ_AXE
         jr nz,.not_axe
         call axe_update
-        jp .next
+        jr .next
 .not_axe:
         cp OBJ_HOLY
         jr nz,.not_holy
         call holy_update
-        jp .next
+        jr .next
 .not_holy:
         cp OBJ_KNIGHT
         jr nz,.not_knight
         call knight_update
-        jp .next
+        jr .next
 .not_knight:
         cp OBJ_MHEAD
         jr nz,.not_mhead
         call mhead_update
-        jp .next
+        jr .next
 .not_mhead:
         cp OBJ_HBAT
         jr nz,.not_hbat
         call hbat_update
-        jp .next
+        jr .next
 .not_hbat:
         cp OBJ_MEDUSA
         jr nz,.not_medusa
         call medusa_update
-        jp .next
+        jr .next
 .not_medusa:
         cp OBJ_SNAKE
         jr nz,.not_snake
         call snake_update
-        jp .next
+        jr .next
 .not_snake:
         cp OBJ_CROSS
         jr nz,.not_cross
         call cross_update
-        jp .next
+        jr .next
 .not_cross:
         cp OBJ_TREASURE
         jr nz,.not_treasure
         call treasure_update
-        jp .next
+        jr .next
 .not_treasure:
         cp OBJ_POPUP
         jr nz,.not_popup
         call popup_update
-        jp .next
+        jr .next
 .not_popup:
         cp OBJ_FLEA
         jr c,.not_block3
         call block3_update
-        jp .next
+        jr .next
 .not_block3:
         cp OBJ_ITEM
         call z,item_update
@@ -3966,7 +3966,10 @@ weapon_hits:
         ld a,(hit_src)
         dec a
         jr nz,.pierce
-        ld (iy+0),OBJ_NONE              ; the dagger is spent
+        ld (iy+0),OBJ_BURST             ; the dagger is spent: a burst where
+        ld (iy+4),a                     ; it hit (NES $E670: object $32)
+        ld (iy+6),OBJF_BURST
+        ld (iy+5),ITEM_NONE
 .pierce:
         pop iy
         scf

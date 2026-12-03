@@ -69,11 +69,14 @@ SID_MAX_BANKS = 7               # (src/scc.asm's scratch bank)
 NAMES = ["STAGE", "STAGE2", "STAGE3", "STAGE4", "BOSS", "CLEAR", "DEATH", "GAME_OVER",
          "WHIP", "HIT", "HEART", "ITEM", "HURT", "THROW", "HOLY", "STOPWATCH",
          "SPLASH", "DOOR", "KILL", "TICK", "TALLY", "STAGE5", "STAGE6", "STAGE7", "MONEY",
-         "CROSS", "AXE", "BREAK", "TREASURE", "ONEUP", "ENDING"]
+         "CROSS", "AXE", "BREAK", "TREASURE", "ONEUP", "ENDING", "DRACULA"]
 
+
+# names that play another name's sound (one table entry: 8 bytes of bank 0)
+ALIASES = {"HURT": "HEART"}
 
 MUSIC = {"STAGE", "STAGE2", "STAGE3", "STAGE4", "STAGE5", "STAGE6", "STAGE7", "BOSS", "CLEAR", "DEATH", "GAME_OVER",
-         "ENDING"}
+         "ENDING", "DRACULA"}
 
 
 def chip_table(out_dir, table, chip_sounds, prefix, first, max_banks):
@@ -140,7 +143,7 @@ def write(out_dir, sounds, scc_sounds=(), fm_sounds=(), pcm=b"", sid_sounds=()):
         f.write(pcm)
     numbers = {name: i for i, (name, *_rest) in enumerate(table)}
     for n in NAMES:
-        inc.append(f"SND_{n:<10} equ {numbers.get(n, 0xFF)}")
+        inc.append(f"SND_{n:<10} equ {numbers.get(n, numbers.get(ALIASES.get(n), 0xFF))}")
     inc.append("snd_table:")
     for name, start, lp, mask in table:
         b, a = where(start)

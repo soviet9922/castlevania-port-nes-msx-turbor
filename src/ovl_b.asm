@@ -1490,7 +1490,7 @@ sickle_update:
         call sickle_aim
         ld (ix+4),120
         ld (ix+9),2
-        jp .cull
+        jr .cull
 .s2:
         cp 2
         jr nz,.s3
@@ -1498,10 +1498,10 @@ sickle_update:
         jr nz,.fly
         ld (ix+4),32
         ld (ix+9),3
-        jp .cull
+        jr .cull
 .fly:
         call sickle_move
-        jp .cull
+        jr .cull
 .s3:
         dec (ix+4)                      ; stopped
         jr z,.aim
@@ -1830,6 +1830,8 @@ dracula_update:
         dec (ix+4)
         jp nz,drac_hits
 .pick:
+        ld a,SND_DRACULA                ; his music (NES 5:$977F: when he has
+        call music_play                 ; flickered in; the same again goes on)
         ld a,1
         ld (drac_vis),a
         xor a

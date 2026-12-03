@@ -671,7 +671,8 @@ PROBE_OUT=$PWD/build/nes/probe xvfb-run -a fceux --no-config 1 --sound 0 --loadl
   zero page `$80-$DF`, 16 bytes each (`$02,X` non-zero = active). The sound
   table pointer is at `$8185`.
 - Stage music comes from a table at `$FB56` indexed by `$28` (stages 0-3 share
-  `$2A`). The boss music is `$42`.
+  `$2A`). The boss music is `$3F`: the screen lock queues it in `$60`
+  (`6:$9985`) and the driver starts it; `$42` is Dracula's alone (`5:$977F`).
 - Logged while playing (a hook on `$C1A7`): `$0A` whip, `$08` dagger thrown,
   `$14` whip strikes something, `$18` heart collected, `$1A` stopwatch.
   From the code around the requests: `$17` with the whip level going up,
